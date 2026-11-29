@@ -120,10 +120,25 @@ dialog.info .acts { display: flex; gap: 10px; justify-content: flex-end; flex-wr
 :root[data-theme="dark"] .pill.coop { background: #1f3a26; color: #a9dcb5; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pill.coop { background: #1f3a26; color: #a9dcb5; } }
 .pill.lg { font-weight: 700; letter-spacing: .03em; }
-.cv-info { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; font-size: 13px; background: rgba(20, 20, 20, .86); color: #fff; opacity: 0; transform: translateY(6px); transition: opacity .15s, transform .15s; pointer-events: none; }
+.cv-ov { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; justify-content: flex-end; color: #fff; opacity: 0; transform: translateY(6px); transition: opacity .15s, transform .15s; pointer-events: none; }
+.cv-ov.rd { justify-content: space-between; background: rgba(16, 16, 16, .95); --rd-line: rgba(255, 255, 255, .22); --rd-fg: #fff; --rd-mut: #cfcfcf; }
+.cv-ov .rd-svg { flex: 1 1 auto; min-height: 0; width: 100%; }
+.cv-ov.rd .cv-info { background: none; padding-top: 0; }
+.cv-info { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; font-size: 13px; background: rgba(20, 20, 20, .86); color: #fff; }
 .cv-info b { font-weight: 700; }
-.card:hover .cv-info, .card:focus-within .cv-info, .cv.show-info .cv-info { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .cv-info { transition: none; } }
+@media (hover: hover) { .card .cv:hover .cv-ov { opacity: 1; transform: none; } }
+.card:focus-within .cv-ov, .cv.show-info .cv-ov { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .cv-ov { transition: none; } }
+/* BGG-Profil (Radar) */
+.rd-svg { display: block; overflow: visible; --rd-acc: var(--accent); }
+.rd-svg .rg { fill: none; stroke: var(--rd-line, var(--line-strong)); stroke-width: 1; }
+.rd-svg .rp { fill: var(--rd-acc); fill-opacity: .3; stroke: var(--rd-acc); stroke-width: 2; stroke-linejoin: round; }
+.rd-svg .rdot { fill: var(--rd-acc); }
+.rd-svg .rl { fill: var(--rd-fg, var(--fg)); font-weight: 700; font-family: var(--font-body); }
+.rd-svg .rv { fill: var(--rd-mut, var(--muted)); font-family: var(--font-body); }
+.rdm { width: 156px; height: 54px; flex: none; }
+.rdm .rl { font-size: 9.5px; } .rdm .rg { stroke-width: .8; } .rdm .rp { stroke-width: 1.5; }
+.rdm-empty { width: 156px; }
 .cv-tl { position: absolute; left: 10px; top: 10px; max-width: calc(100% - 80px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; z-index: 2; }
 .cv-tl .type { position: static; max-width: 100%; }
 .ln-ic { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #2b7a40; color: #fff; border: 2px solid #fff; cursor: help; outline-offset: 2px; }
@@ -549,12 +564,23 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .stm-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
 .stm-list .vt-row { box-shadow: inset 4px 0 0 var(--club); background: var(--surface); }
 .stm-list .vt-row.planned { box-shadow: inset 4px 0 0 var(--accent); }
+.stm-plan-h { margin: 18px 0 8px; }
+.stm-plan .vt-row { background: var(--bg); box-shadow: inset 4px 0 0 var(--line-strong); }
+.stm-plan .vt-row > .rk, .stm-plan .vt-row > .th, .stm-plan .vt-row > img.th, .stm-plan .vt-row > .txt, .stm-plan .vt-row .rdm { opacity: .62; }
+.stm-plan .vt-row > img.th { filter: grayscale(.7); }
+.stm-list.stm-plan .vt-row .acts { grid-template-columns: 156px 190px; }
+.stm-plan .vt-row .ja { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .stm-plan .vt-row .ja .btn { flex: 1 1 auto; }
+.stm-plan .vt-row .wpos { font-size: 13px; color: var(--muted); }
+.stm-plan .vt-row .jf { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 560px) { .stm-list.stm-plan .vt-row .acts { grid-template-columns: 156px minmax(0, 1fr); } }
+@media (max-width: 400px) { .stm-list.stm-plan .vt-row .acts { grid-template-columns: 130px minmax(0, 1fr); } }
 /* Feste Spalten: 👍 und Knopf stehen in allen Zeilen genau untereinander, Knöpfe gleich breit. */
-.stm-list .vt-row .acts { display: grid; grid-template-columns: 64px 190px; gap: 8px; flex-wrap: nowrap; }
+.stm-list .vt-row .acts { display: grid; grid-template-columns: 156px 64px 190px; gap: 8px; flex-wrap: nowrap; align-items: center; }
 .stm-list .vt-row .acts .vote { width: 64px; justify-content: center; }
 .stm-list .vt-row .acts .btn { width: 100%; justify-content: center; }
 .stm-list .vt-row .nm .pchip { margin-left: 6px; vertical-align: 2px; }
-@media (max-width: 560px) { .stm-list .vt-row .acts { grid-template-columns: 64px minmax(0, 1fr); } }
+@media (max-width: 560px) { .stm-list .vt-row .acts { grid-template-columns: 156px 64px minmax(0, 1fr); } }
+@media (max-width: 400px) { .stm-list .vt-row .acts { grid-template-columns: 130px 56px minmax(0, 1fr); } .stm-list .vt-row .acts .vote { width: 56px; } .rdm, .rdm-empty { width: 130px; height: 50px; } }
 .stm-list .vt-row .rk.cal { font-size: 18px; }
 .pchip.plan { background: var(--accent); color: var(--on-accent); }
 .vt-row .plan-info { font-size: 13px; color: var(--fg); font-weight: 600; margin-top: 2px; }
@@ -564,9 +590,9 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .vt-mini li { color: var(--fg); }
 .vt-mini .meta { margin-left: 6px; }
 .vt-teaser .btn { align-self: flex-start; }
-.party.flash { animation: pflash 1.6s ease; }
+.party.flash, .vt-row.flash { animation: pflash 1.6s ease; }
 @keyframes pflash { 0%, 40% { outline: 3px solid var(--club); outline-offset: 2px; } 100% { outline: 3px solid transparent; outline-offset: 2px; } }
-@media (prefers-reduced-motion: reduce) { .party.flash { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .party.flash, .vt-row.flash { animation: none; } }
 /* Desktop (ab 1100px): Elemente nebeneinander. Darunter (Handy/Tablet) bleibt alles wie bisher. */
 .pt-side, .pt-main { display: contents; }
 .stm-hide { display: none !important; } /* Stammtisch bewusst schlicht: nur Datum, Spiel wünschen, Liste */
@@ -847,7 +873,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
     </div>
   </div>
   <div class="sub-page" id="subStm" hidden>
-    <!-- Nächster Stammtisch: Wunschspiele (Abstimmung) und die für den Tag schon geplanten Runden in einer Liste. -->
+    <!-- Nächster Stammtisch: Wunschspiele (Abstimmung), darunter die für den Tag schon geplanten Runden. -->
     <section class="panel st-panel acc-b" id="vtPanel" aria-labelledby="vtH">
       <div class="pt-head"><div><span class="stm-kick" data-t="stmKick"></span><h2 id="vtH"></h2></div>
         <div class="row stm-hide" style="gap:8px"><button type="button" class="btn btn-primary" id="stmOffer" data-t="stmOffer"></button><a class="btn btn-outline" id="stmDc" target="_blank" rel="noopener" hidden data-t="stmDc"></a></div></div>
@@ -860,6 +886,9 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
     <div class="stm-bar stm-hide"><div class="group" id="stmFilter" role="group"></div><span class="meta" id="stmLegend"></span></div>
     <ol class="vt-list stm-list" id="vtList"></ol>
     <button type="button" class="btn btn-quiet vt-more" id="vtMore" hidden></button>
+    <!-- Für den Tag schon geplante Runden: getrennt unter der Abstimmung, leicht ausgegraut, mit Mitspielen-Knopf. -->
+    <h2 class="sec-h stm-plan-h" id="stmPlanH" hidden></h2>
+    <ol class="vt-list stm-list stm-plan" id="stmPlan"></ol>
   </div>
   <div class="sub-page" id="subWanted" hidden>
     <section class="panel st-panel acc-p" id="wtPanel" aria-labelledby="wtH">
@@ -1524,14 +1553,14 @@ let plays = [], playCount = {}, playedIds = new Set(), playedNames = new Set(), 
 // Wunschspiele (Abstimmung für den nächsten Stammtisch): Stand vom Server, eigene Stimmen kommen über /my.
 let vt = { day: '', max: 5, list: [] }, vtOpenAll = false, vtBusy = false, vtPend = null;
 const ICO_UP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21h4V9H2zm20-11a2 2 0 0 0-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7z"/></svg>';
-Object.assign(TXT.de, { stmShort: 'Wähle mit 👍 bis zu {m} Spiele, die du spielen willst. Wer eine Runde anbietet, sieht, was gefragt ist.', stmFree: '„{n}“ als Gastspiel wünschen', stmBgg: 'Suche auf BoardGameGeek …', vtLockedTip: 'Du bist bei der geplanten Runde dabei. Das zählt automatisch als deine Stimme.', fsOpen: 'Filter', fsClose: 'Filter einklappen', subStm: 'Stammtisch', stmKick: 'Abstimmung · Nächster Stammtisch', stmTitle: '{d}', stmOffer: 'Runde für diesen Tag anbieten', stmDc: 'Abstimmung in Discord', stmAdd: 'Spiel wünschen (Sammlung, Mitgliederspiele oder Gastspiel)', stmAddPh: 'Name eingeben …', stmNoHit: 'Kein Spiel gefunden. Spiele, die niemand im Club hat, findest du über „Spiele gesucht“.',
+Object.assign(TXT.de, { rdAx: ['Wertung', 'Komplexität', 'Beliebtheit', 'Spieler', 'Dauer', 'Sprache'], rdAxS: ['Wertung', 'Komplex', 'Beliebt', 'Spieler', 'Dauer', 'Sprache'], rdK: ' Tsd.', rdAria: 'BGG-Profil: {v}', stmPlannedH: 'Schon geplante Runden', stmJoinMem: 'Nur Mitglieder', stmShort: 'Wähle mit 👍 bis zu {m} Spiele, die du spielen willst. Wer eine Runde anbietet, sieht, was gefragt ist.', stmFree: '„{n}“ als Gastspiel wünschen', stmBgg: 'Suche auf BoardGameGeek …', vtLockedTip: 'Du bist bei der geplanten Runde dabei. Das zählt automatisch als deine Stimme.', fsOpen: 'Filter', fsClose: 'Filter einklappen', subStm: 'Stammtisch', stmKick: 'Abstimmung · Nächster Stammtisch', stmTitle: '{d}', stmOffer: 'Runde für diesen Tag anbieten', stmDc: 'Abstimmung in Discord', stmAdd: 'Spiel wünschen (Sammlung, Mitgliederspiele oder Gastspiel)', stmAddPh: 'Name eingeben …', stmNoHit: 'Kein Spiel gefunden. Spiele, die niemand im Club hat, findest du über „Spiele gesucht“.',
   stmKWish: 'Wunschspiele', stmKVotes: 'Stimmen', stmKPeople: 'Personen', stmKRounds: 'Runden geplant', stmKFree: 'freie Plätze', stmFAll: 'Alle', stmFWish: 'Nur Wünsche', stmFPlan: 'Schon geplant', stmLegend: 'Blau = Wunsch · Orange = Runde steht schon',
   stmPlanned: 'Schon geplant', stmPlanInfo: '{t} Uhr · {a}/{s} dabei · {f}', stmPlanFree: 'noch {n} frei', stmPlanFull: 'voll', stmToRound: 'Zur Runde', stmLater: 'Danach: {l}', stmLaterN: '{d} ({n} Runden)', stmLaterN1: '{d} (1 Runde)', stmNone: 'Für diesen Tag gibt es noch keine Wünsche und keine Runden. Wünsch dir oben ein Spiel oder biete eine Runde an.', stmNoneF: 'Nichts in dieser Auswahl.', stmGo: 'Zum Stammtisch', stmTeaser: 'Wunschspiele für {d}', stmTeaserNone: 'Noch keine Wünsche.', stmNoDay: 'Gerade ist kein Stammtisch eingetragen.',
   vtTitle: '{d}', vtTitleToday: 'Heute', vtIntro: 'Was möchtest du beim nächsten Stammtisch spielen? Tippe auf 👍 bei bis zu {m} Spielen, auf den Spielekarten oder hier. Wer eine Runde anbietet, sieht so, was gefragt ist. Nach dem Stammtisch beginnt die Abstimmung von vorne.',
   vtMine: 'Deine Stimmen: {n} von {m}.', vtNone: 'Noch keine Wünsche. Tippe in der Sammlung auf einer Spielekarte auf 👍.', vtN1: '1 Stimme', vtNn: '{n} Stimmen', vtBtn: 'Wunschspiel für den Stammtisch am {d}: Tippe, wenn du das spielen willst (bis zu {m} Stimmen). Wer eine Runde anbietet, sieht, was gefragt ist.', vtBtnOn: 'Du hast dir das für den Stammtisch am {d} gewünscht. Nochmal tippen nimmt die Stimme zurück.',
   vtPlanned: 'Runde geplant', vtWho: 'Gewählt von: {n}', vtAll: 'Alle {n} anzeigen', vtLess: 'Weniger anzeigen', vtLimit: 'Du hast schon {m} Stimmen für diesen Stammtisch vergeben. Nimm erst eine zurück.',
   vtLoginT: 'Abstimmen', vtLoginTxt: 'Zum Abstimmen melde dich mit Discord an. So zählt jede Stimme nur einmal.' });
-Object.assign(TXT.en, { stmShort: 'Pick up to {m} games you want to play with 👍. Whoever offers a game can see what people want.', stmFree: 'Wish for “{n}” as a guest game', stmBgg: 'Searching BoardGameGeek …', vtLockedTip: 'You are in the planned game. That counts as your vote automatically.', fsOpen: 'Filters', fsClose: 'Collapse filters', subStm: 'Club night', stmKick: 'Vote · Next club night', stmTitle: '{d}', stmOffer: 'Offer a game for this day', stmDc: 'Vote in Discord', stmAdd: 'Wish for a game (collection, member games or guest game)', stmAddPh: 'Type a name …', stmNoHit: 'No game found. For games nobody at the club has, use “Games wanted”.',
+Object.assign(TXT.en, { rdAx: ['Rating', 'Complexity', 'Popularity', 'Players', 'Length', 'Language'], rdAxS: ['Rating', 'Weight', 'Popular', 'Players', 'Length', 'Language'], rdK: 'k', rdAria: 'BGG profile: {v}', stmPlannedH: 'Games already planned', stmJoinMem: 'Members only', stmShort: 'Pick up to {m} games you want to play with 👍. Whoever offers a game can see what people want.', stmFree: 'Wish for “{n}” as a guest game', stmBgg: 'Searching BoardGameGeek …', vtLockedTip: 'You are in the planned game. That counts as your vote automatically.', fsOpen: 'Filters', fsClose: 'Collapse filters', subStm: 'Club night', stmKick: 'Vote · Next club night', stmTitle: '{d}', stmOffer: 'Offer a game for this day', stmDc: 'Vote in Discord', stmAdd: 'Wish for a game (collection, member games or guest game)', stmAddPh: 'Type a name …', stmNoHit: 'No game found. For games nobody at the club has, use “Games wanted”.',
   stmKWish: 'wished games', stmKVotes: 'votes', stmKPeople: 'people', stmKRounds: 'games planned', stmKFree: 'free seats', stmFAll: 'All', stmFWish: 'Wishes only', stmFPlan: 'Already planned', stmLegend: 'Blue = wish · Orange = game already planned',
   stmPlanned: 'Already planned', stmPlanInfo: '{t} · {a}/{s} in · {f}', stmPlanFree: '{n} free', stmPlanFull: 'full', stmToRound: 'Go to game', stmLater: 'After that: {l}', stmLaterN: '{d} ({n} games)', stmLaterN1: '{d} (1 game)', stmNone: 'No wishes and no games for this day yet. Wish for a game above or offer one.', stmNoneF: 'Nothing in this selection.', stmGo: 'Go to club night', stmTeaser: 'Wish list for {d}', stmTeaserNone: 'No wishes yet.', stmNoDay: 'No club night is scheduled right now.',
   vtTitle: '{d}', vtTitleToday: 'Today', vtIntro: 'What would you like to play at the next club night? Tap 👍 on up to {m} games, on the game cards or here. Whoever offers a game can see what people want. After the club night, voting starts over.',
@@ -1587,6 +1616,45 @@ const typeTxt = (g) => g.types.map((k) => T().typeNames[k] || k).join(' · ');
 const badge = (g, size) => { const c = g.r >= 8 ? '#1e6b35' : g.r >= 7 ? '#2b7a40' : g.r >= 6 ? '#2c6aa0' : g.r >= 5 ? '#5a5f8a' : '#8a3b3b'; return '<span class="badge" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size / 2.9) + 'px;background:' + c + '">' + (g.r ? g.r.toFixed(1) : '–') + '</span>'; };
 const modePill = (g) => (g.mode === 'coop' || g.mode === 'semi' ? '<span class="pill coop">' + esc(T().playNames[g.mode]) + '</span>' : '');
 const tTxt = (g) => (g.t1 === g.t2 || !g.t2 ? g.t : g.t1 + '–' + g.t2) + ' ' + T().min;
+// BGG-Profil als Radar: 6 Achsen, 0 = Mitte, 1 = Rand. Bewertung 5–9 linear, Komplexität 1–5 linear,
+// Beliebtheit (Zahl der BGG-Wertungen) und Spieldauer logarithmisch, Spieler = Zahl empfohlener Spielerzahlen / 8,
+// Sprache = Sprachunabhängigkeit (kein Text = Rand). Ohne BGG-Bewertung kein Radar.
+const rdCl = (v) => Math.max(0, Math.min(1, v));
+const rdNum = (v, d) => { const x = v.toFixed(d); return de() ? x.replace('.', ',') : x; };
+function rdAxes(g) {
+  const t = T(), rec = new Set(); (g.recR || []).forEach(([lo, hi]) => { for (let i = lo; i <= Math.min(hi, 10); i++) rec.add(i); });
+  const tm = g.t2 || g.t1 || 0, ld = typeof g.ld === 'number' && g.ld >= 0 ? g.ld : null;
+  return [
+    [rdCl((g.r - 5) / 4), rdNum(g.r, 1)],
+    [g.w ? rdCl((g.w - 1) / 4) : 0, g.w ? rdNum(g.w, 1) : '–'],
+    [g.u ? rdCl((Math.log10(g.u) - 2) / 3.3) : 0, g.u ? (g.u >= 1000 ? Math.round(g.u / 1000) + t.rdK : String(g.u)) : '–'],
+    [rdCl(rec.size / 8), g.recR && g.recR.length ? g.recR.map(([lo, hi]) => fmt(lo, hi)).join(', ') : '–'],
+    [tm ? rdCl(Math.log(tm / 10) / Math.log(24)) : 0, tm ? tTxt(g) : '–'],
+    [ld == null ? 0 : (4 - ld) / 4, ld == null ? '?' : t.ldShort[ld]],
+  ];
+}
+// mini: flaches Radar für Listenzeilen (nur Achsennamen); sonst mit Werten (Cover-Overlay).
+function rdSvg(g, mini) {
+  if (!g || !(g.r > 0)) return '';
+  const t = T(), ax = rdAxes(g), names = mini ? t.rdAxS : t.rdAx;
+  // Mini: flach liegendes Sechseck (Ecken links/rechts), Achsennamen nur seitlich, damit die Zeile nicht höher wird.
+  const W = mini ? 156 : 260, H = mini ? 54 : 190, cx = W / 2, cy = mini ? 27 : 96, R = mini ? 25 : 48, L = 60, fs = 10.5, off = mini ? Math.PI / 6 : 0;
+  const ang = (i) => off + Math.PI * i / 3, pt = (i, f) => [cx + R * f * Math.sin(ang(i)), cy - R * f * Math.cos(ang(i))];
+  const poly = (f) => [0, 1, 2, 3, 4, 5].map((i) => pt(i, f(i)).map((v) => v.toFixed(1)).join(',')).join(' ');
+  let h = '<svg class="rd-svg' + (mini ? ' rdm' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(fill(t.rdAria, { v: ax.map((a, i) => t.rdAx[i] + ' ' + a[1]).join(', ') })) + '">';
+  h += [1, .5].map((k) => '<polygon class="rg" points="' + poly(() => k) + '"/>').join('');
+  h += [0, 1, 2, 3, 4, 5].map((i) => { const [x, y] = pt(i, 1); return '<line class="rg" x1="' + cx + '" y1="' + cy + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>'; }).join('');
+  h += '<polygon class="rp" points="' + poly((i) => Math.max(.06, ax[i][0])) + '"/>';
+  if (!mini) h += ax.map((a, i) => { const [x, y] = pt(i, Math.max(.06, a[0])); return '<circle class="rdot" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.6"/>'; }).join('');
+  h += ax.map((a, i) => {
+    const [x, y] = [cx + L * Math.sin(Math.PI * i / 3), cy - L * Math.cos(Math.PI * i / 3)], anc = i === 0 || i === 3 ? 'middle' : i < 3 ? 'start' : 'end';
+    if (mini) { const [vx, vy] = pt(i, 1), r = i < 3; return '<text class="rl" x="' + (vx + (r ? 5 : -5)).toFixed(1) + '" y="' + (vy + 3.5).toFixed(1) + '" text-anchor="' + (r ? 'start' : 'end') + '">' + esc(names[i]) + '</text>'; }
+    const y1 = i === 0 ? y - 12 : i === 3 ? y + 6 : y - 2;
+    return '<text class="rl" x="' + x.toFixed(1) + '" y="' + y1.toFixed(1) + '" text-anchor="' + anc + '" font-size="' + fs + '">' + esc(names[i]) + '</text><text class="rv" x="' + x.toFixed(1) + '" y="' + (y1 + 11).toFixed(1) + '" text-anchor="' + anc + '" font-size="' + (fs - .5) + '">' + esc(a[1]) + '</text>';
+  }).join('');
+  return h + '</svg>';
+}
+const rdMini = (g) => rdSvg(g, true) || '<span class="rdm-empty" aria-hidden="true"></span>';
 const bestTxt = (g) => (g.bestR.length ? g.bestR.map(([lo, hi]) => fmt(lo, hi)).join(', ') : fmt(g.p1, g.p2));
 // Erweiterungen als Liste, ein Punkt pro Erweiterung. Der Grundspielname wird vorne abgeschnitten,
 // auch wenn das Grundspiel einen Zusatz trägt (z. B. „Aeon's End (englisch, KS)“ → „The Depths“).
@@ -1853,8 +1921,8 @@ function memCard(g) {
   const t = T(), n = name(g), own = g.owners.map((o) => o.name).join(', ');
   const notes = g.owners.filter((o) => o.note).map((o) => (g.owners.length > 1 ? o.name + ': ' : '') + o.note).join(' · ');
   const pills = (g.p2 ? '<span class="pill">' + esc(fmt(g.p1, g.p2) + ' ' + t.pl) + '</span>' : '') + (g.t ? '<span class="pill">' + esc(tTxt(g)) + '</span>' : '') + (g.w ? '<span class="pill">' + esc(t.weights[g.wl]) + '</span>' : '') + modePill(g);
-  return '<article class="card mem' + (g.inClub ? ' dup' : '') + '" tabindex="-1"><div class="cv">' + (g.cover ? '<img loading="lazy" src="' + esc(g.cover) + '" alt="' + esc(fill(t.cover, { n })) + '">' : '') + (g.r ? badge(g, 44) : '') +
-    '<div class="cv-tl"><span class="src mem">' + esc(t.memTag) + '</span>' + lnIcon(g) + '</div></div><div class="body">' +
+  return '<article class="card mem' + (g.inClub ? ' dup' : '') + '" tabindex="-1"><div class="cv" data-cvinfo>' + (g.cover ? '<img loading="lazy" src="' + esc(g.cover) + '" alt="' + esc(fill(t.cover, { n })) + '">' : '') + (g.r ? badge(g, 44) : '') +
+    '<div class="cv-tl"><span class="src mem">' + esc(t.memTag) + '</span>' + lnIcon(g) + '</div>' + (g.r ? '<div class="cv-ov rd">' + rdSvg(g) + '</div>' : '') + '</div><div class="body">' +
     '<h3>' + esc(n) + '</h3><span class="meta">' + esc([g.y || '', catNames(g).slice(0, 2).join(', ')].filter(Boolean).join(' · ')) + '</span>' +
     (pills ? '<div class="pills">' + pills + '</div>' : '') + (g.bestR.length ? '<span class="meta">' + esc(t.bestWith + ' ' + bestTxt(g)) + '</span>' : '') +
     (g.inClub ? '<span class="mem-dup">' + esc(t.memDup) + '</span>' : '') + expHtml(g, 'played') + '<span class="mem-own"><b>' + esc(g.owners.length > 1 ? t.memOwners : t.memOwner) + ':</b> ' + esc(own) + '</span>' + (notes ? '<span class="meta">' + esc(notes) + '</span>' : '') +
@@ -1938,7 +2006,8 @@ function renderGrid() {
     // Besitzer und Aufnahmedatum erscheinen erst beim Überfahren (oder Antippen) des Covers.
     // Besitzer vorerst nur für Admins sichtbar.
     const infoParts = (canEdit ? '<span><b>' + esc(t.owner) + ':</b> ' + esc(g.owner === '?' ? t.ownerUnknown : ownFull(g.owner)) + '</span>' : '') + (g.added ? '<span><b>' + esc(t.addedOn) + ':</b> ' + esc(g.added.split('-').reverse().join('.')) + '</span>' : '');
-    const info = infoParts ? '<div class="cv-info">' + infoParts + '</div>' : '';
+    // BGG-Profil (Radar) liegt beim Überfahren oder Antippen des Covers darüber, zusammen mit Besitzer/Datum.
+    const rdh = rdSvg(g), info = rdh || infoParts ? '<div class="cv-ov' + (rdh ? ' rd' : '') + '">' + rdh + (infoParts ? '<div class="cv-info">' + infoParts + '</div>' : '') + '</div>' : '';
     return '<article class="card" tabindex="-1"><div class="cv" data-cvinfo>' + (g.cover ? '<img loading="lazy" src="' + esc(g.cover) + '" alt="' + esc(fill(t.cover, { n })) + '">' : '') + badge(g, 44) +
       '<div class="cv-tl">' + (g.types.length ? '<span class="type">' + esc(typeTxt(g)) + '</span>' : '') + lnIcon(g) + '</div>' + info + '</div><div class="body">' +
       (shameSet().has(g.key) ? '<span class="shame-tag">★ ' + esc(t.shCard) + '</span>' : '') +
@@ -2653,6 +2722,22 @@ function playPastItem(pl) {
     (names.length ? '<div class="names">' + esc(names.join(', ')) + '</div>' : pl.loggedBy ? '<div class="names">' + esc(fill(t.ptLoggedBy, { n: pl.loggedBy })) + '</div>' : '') + (actions ? '<div class="actions">' + actions + '</div>' : '') + '</div></article>';
   return { d, h };
 }
+// Mitspielen / Warteliste / Platz bestätigen / Absagen: gleiche Logik auf „Mitspieler gesucht“ und im Stammtisch-Reiter.
+function partyJoinActs(x) {
+  const t = T(), p = x.p, my = mine()[x.id], seats = Math.max(2, Number(p.seats) || 2), free = Math.max(0, seats - whoIn(p).length - 1), wpos = myWaitPos(p, my);
+  if (myRes(p)) return '<button type="button" class="btn btn-primary" data-pconfirm="' + esc(x.id) + '">' + esc(t.ptConfirm) + '</button>';
+  if (my && my.att && p.attendees && p.attendees[my.att] && !p.attendees[my.att].out) return '<button type="button" class="btn btn-quiet" data-pleave="' + esc(x.id) + '">' + esc(t.ptLeave) + '</button>';
+  if (wpos) return '<span class="wpos">' + esc(fill(t.ptWaitPos, { n: wpos })) + '</span><button type="button" class="btn btn-quiet" data-pwleave="' + esc(x.id) + '">' + esc(t.ptWaitLeave) + '</button>';
+  if (free > 0 && joinOpen !== x.id && !(my && my.host) && !isMine('parties', x.id)) return '<button type="button" class="btn btn-primary" data-pjoin="' + esc(x.id) + '">' + esc(t.ptJoin) + '</button>';
+  if (!free && !p.playId && joinOpen !== x.id && !(my && my.host) && !isMine('parties', x.id)) return '<button type="button" class="btn btn-outline" data-pwait="' + esc(x.id) + '">' + esc(t.ptWait) + '</button>';
+  return '';
+}
+function partyJoinForm(x) {
+  const t = T(); if (joinOpen !== x.id) return '';
+  return (joinWait ? '<span class="meta">' + esc(t.ptWaitHint) + '</span>' : '') + '<form class="join" data-pjoinform="' + esc(x.id) + '"><input type="text" maxlength="40" aria-label="' + esc(t.ptYourName) + '" placeholder="' + esc(t.ptYourName) + '" required><button type="submit" class="btn btn-primary" style="min-height:40px">' + esc(t.ptOk) + '</button><button type="button" class="btn btn-quiet" data-pjoincancel style="min-height:40px">' + esc(t.cancel) + '</button></form><span class="err" data-pjoinmsg></span>';
+}
+// Das Namensfeld im sichtbaren Reiter (das Formular steht ggf. auf beiden Unterseiten).
+const joinInput = () => [...document.querySelectorAll('[data-pjoinform] input')].find((i) => i.offsetParent) || document.querySelector('[data-pjoinform] input');
 function partyCard(x, past) {
   if (past) return pastPartyCard(x);
   const t = T(), p = x.p, g = partyGame(p), nm = partyName(p), ins = whoIn(p), seats = Math.max(2, Number(p.seats) || 2);
@@ -2664,19 +2749,13 @@ function partyCard(x, past) {
   const dots = Array.from({ length: Math.min(seats, 30) }, (_, i) => '<span class="seat' + (i < taken ? ' on' : i < minP ? ' need' : '') + '"></span>').join('');
   const minChip = minP >= 2 ? (miss ? '<span class="pchip warn">' + esc(fill(miss === 1 ? t.ptMinMiss1 : t.ptMinMiss, { m: minP, n: miss })) + '</span>' : '<span class="pchip ok">' + ICO_OK + esc(t.ptMinOk) + '</span>') : '';
   let actions = '';
-  if (!past && myRes(p)) actions += '<button type="button" class="btn btn-primary" data-pconfirm="' + esc(x.id) + '">' + esc(t.ptConfirm) + '</button>';
-  else if (!past) {
-    if (my && my.att && p.attendees && p.attendees[my.att] && !p.attendees[my.att].out) actions += '<button type="button" class="btn btn-quiet" data-pleave="' + esc(x.id) + '">' + esc(t.ptLeave) + '</button>';
-    else if (wpos) actions += '<span class="wpos">' + esc(fill(t.ptWaitPos, { n: wpos })) + '</span><button type="button" class="btn btn-quiet" data-pwleave="' + esc(x.id) + '">' + esc(t.ptWaitLeave) + '</button>';
-    else if (free > 0 && joinOpen !== x.id && !(my && my.host) && !isMine('parties', x.id)) actions += '<button type="button" class="btn btn-primary" data-pjoin="' + esc(x.id) + '">' + esc(t.ptJoin) + '</button>';
-    else if (!free && !p.playId && joinOpen !== x.id && !(my && my.host) && !isMine('parties', x.id)) actions += '<button type="button" class="btn btn-outline" data-pwait="' + esc(x.id) + '">' + esc(t.ptWait) + '</button>';
-  }
+  if (!past) actions += partyJoinActs(x);
   if (String(p.date) <= todayIso()) actions += p.playId ? '<span class="done">' + esc(t.ptLogged) + '</span>' : '<button type="button" class="btn ' + (past ? 'btn-primary' : 'btn-outline') + '" data-plog="' + esc(x.id) + '">' + esc(t.ptLog) + '</button>';
   const own = isMine('parties', x.id);
   if (own && !past && !p.playId) actions += '<button type="button" class="btn btn-quiet" data-pedit="' + esc(x.id) + '">' + esc(t.edit) + '</button>';
   if (!past && (canEdit || own) && Object.values(p.attendees || {}).some(resLive)) actions += '<button type="button" class="btn btn-quiet" data-prelease="' + esc(x.id) + '">' + esc(t.ptRelease) + '</button>';
   if (canEdit || (my && my.host) || own) actions += '<button type="button" class="btn ' + (pendingPDel === x.id ? 'btn-primary' : 'btn-quiet') + '" data-pdel="' + esc(x.id) + '">' + esc(pendingPDel === x.id ? t.delConfirm : t.ptDel) + '</button>';
-  const join = joinOpen === x.id ? (joinWait ? '<span class="meta">' + esc(t.ptWaitHint) + '</span>' : '') + '<form class="join" data-pjoinform="' + esc(x.id) + '"><input type="text" maxlength="40" aria-label="' + esc(t.ptYourName) + '" placeholder="' + esc(t.ptYourName) + '" required><button type="submit" class="btn btn-primary" style="min-height:40px">' + esc(t.ptOk) + '</button><button type="button" class="btn btn-quiet" data-pjoincancel style="min-height:40px">' + esc(t.cancel) + '</button></form><span class="err" data-pjoinmsg></span>' : '';
+  const join = partyJoinForm(x);
   return '<article class="party' + (past ? ' past' : '') + '" id="party-' + esc(x.id) + '"><div class="top">' + th + '<div><span class="when">' + esc(fill(t.ptAt, { d: dayLabel(String(p.date)), t: p.time || '–' })) + '</span><h3>' + esc(nm) + '</h3>' + srcTag(p) + (p.event ? '<span class="src event">' + esc(p.event) + '</span>' : '') + (!past && membersOnlyJoin(p) ? '<span class="src mem">' + esc(t.ptMemOnly) + '</span>' : '') + '</div></div>' +
     '<div class="body"><div class="seats" aria-label="' + esc(taken + '/' + seats) + '">' + dots + '<span class="meta" style="margin-left:6px">' + esc(taken + '/' + seats + ' · ' + (free ? fill(t.ptFree, { n: free }) : t.ptFull) + (wl.length ? ' · ' + fill(t.ptWaitN, { n: wl.length }) : '')) + '</span></div>' + (minChip ? '<div>' + minChip + '</div>' : '') +
     '<div class="who"><span class="pill host">' + esc(p.host || '?') + ' · ' + esc(t.ptHostTag) + '</span>' + ins.map(([, a]) => a.res ? '<span class="pill res" title="' + esc(t.ptResTag) + '">⏳ ' + esc(a.name) + ' · ' + esc(t.ptResTag) + '</span>' : '<span class="pill">' + esc(a.name) + '</span>').join('') + wl.map((e, i) => '<span class="pill wl" title="' + esc(t.ptWaitTag) + '">🕒 ' + (i + 1) + '. ' + esc(e.name) + '</span>').join('') + '</div>' +
@@ -2724,13 +2803,13 @@ $('viewParties').addEventListener('click', async (e) => {
   if ((b = e.target.closest('#subRounds [data-cpabs]'))) { b.disabled = true; try { await api('POST', '/campaigns/s/' + b.dataset.cpabs + '/absent', { on: b.dataset.on === '1' }); } catch (x) {} refreshAll(); return; }
   if ((b = e.target.closest('[data-cpgo]'))) { e.preventDefault(); try { history.replaceState(null, '', '#kampagnen'); } catch (x) { location.hash = 'kampagnen'; } renderView(); renderCamps(); window.scrollTo(0, 0); return; }
   if ((b = e.target.closest('button[data-pe]'))) { openPlayEdit(b.dataset.pe); return; }
-  if ((b = e.target.closest('[data-pwait]'))) { joinOpen = b.dataset.pwait; joinWait = true; renderParties(); const i = document.querySelector('[data-pjoinform] input'); if (i) { try { i.value = (me && me.name) || localStorage.getItem('n3-name') || ''; } catch (x) {} i.focus(); } return; }
+  if ((b = e.target.closest('[data-pwait]'))) { joinOpen = b.dataset.pwait; joinWait = true; renderParties(); const i = joinInput(); if (i) { try { i.value = (me && me.name) || localStorage.getItem('n3-name') || ''; } catch (x) {} i.focus(); } return; }
   if ((b = e.target.closest('[data-pwleave]'))) {
     const id = b.dataset.pwleave, m = mine(), my = m[id], x = parties.find((y) => y.id === id); if (!x) return;
     const k = my && my.wait && (x.p.waitlist || []).some((w) => w.k === my.wait) ? my.wait : me && me.id ? 'd' + me.id : null; if (!k) return;
     b.disabled = true; try { await api('POST', '/parties/' + id + '/leave', { key: k }); if (my) delete my.wait; setMine(m); } catch (y) {} refreshAll(); return;
   }
-  if ((b = e.target.closest('[data-pjoin]'))) { joinOpen = b.dataset.pjoin; joinWait = false; renderParties(); const i = document.querySelector('[data-pjoinform] input'); if (i) { try { i.value = localStorage.getItem('n3-name') || ''; } catch (x) {} i.focus(); } return; }
+  if ((b = e.target.closest('[data-pjoin]'))) { joinOpen = b.dataset.pjoin; joinWait = false; renderParties(); const i = joinInput(); if (i) { try { i.value = localStorage.getItem('n3-name') || ''; } catch (x) {} i.focus(); } return; }
   if (e.target.closest('[data-pjoincancel]')) { joinOpen = null; joinWait = false; renderParties(); return; }
   if ((b = e.target.closest('[data-pconfirm]'))) {
     const id = b.dataset.pconfirm; b.disabled = true;
@@ -3173,7 +3252,7 @@ function renderVotes() {
   const t = T(), box = $('vtPanel'); if (!box) return;
   renderVtTeaser();
   $('cntStm').textContent = vt.day && vt.list.length ? String(vt.list.length) : '';
-  if (!vt.day) { $('vtH').textContent = t.stmNoDay; ['vtIntro', 'stmKpis', 'stmLater'].forEach((id) => { $(id).innerHTML = ''; }); $('vtList').innerHTML = ''; $('stmFilter').innerHTML = ''; $('vtMore').hidden = true; $('stmOffer').hidden = true; return; }
+  if (!vt.day) { $('vtH').textContent = t.stmNoDay; ['vtIntro', 'stmKpis', 'stmLater'].forEach((id) => { $(id).innerHTML = ''; }); $('vtList').innerHTML = ''; $('stmFilter').innerHTML = ''; $('vtMore').hidden = true; $('stmOffer').hidden = true; $('stmPlan').innerHTML = ''; $('stmPlanH').hidden = true; return; }
   $('stmOffer').hidden = false;
   const d = new Date(vt.day + 'T12:00:00'), long = d.toLocaleDateString(de() ? 'de-DE' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   $('vtH').textContent = vt.day === todayIso() ? t.ptToday + ', ' + long : long;
@@ -3191,30 +3270,29 @@ function renderVotes() {
     return '<button type="button" class="linkbtn" data-stmday="' + esc(x) + '">' + esc(n === 1 ? fill(t.stmLaterN1, { d: dayLabel(x) }) : n ? fill(t.stmLaterN, { d: dayLabel(x), n }) : dayLabel(x)) + '</button>'; }).join(' · ') : '';
   $('stmFilter').innerHTML = [['all', t.stmFAll], ['wish', t.stmFWish], ['plan', t.stmFPlan]].map(([k, l]) => '<button type="button" class="chip" data-stmf="' + k + '" aria-pressed="' + (stmF === k) + '">' + esc(l) + '</button>').join('');
   $('stmLegend').textContent = t.stmLegend;
-  // Eine Liste: Wünsche nach Stimmen, Spiele mit Runde orange markiert; danach geplante Runden ohne Stimmen.
-  const used = new Set();
-  let rows = vt.list.map((x, i) => { const r = rounds.filter((y) => vtSameGame(x, y)); r.forEach((y) => used.add(y.id)); return { x, i, r }; });
-  rows = rows.concat(rounds.filter((y) => !used.has(y.id)).map((y) => ({ y })));
-  const shown = rows.filter((o) => stmF === 'all' || (stmF === 'wish' ? !!o.x : (o.y || (o.r && o.r.length))));
+  // Abstimmungsliste: nur Wünsche nach Stimmen; Spiele mit Runde orange markiert (Knopf springt zur Runde unten).
+  const rows = vt.list.map((x, i) => ({ x, i, r: rounds.filter((y) => vtSameGame(x, y)) }));
+  const shown = rows.filter((o) => stmF === 'all' || (stmF === 'wish' ? !o.r.length : o.r.length));
   const show = vtOpenAll || stmF !== 'all' ? shown : shown.slice(0, 12);
   $('vtList').innerHTML = !rows.length ? '<li class="st-empty">' + esc(t.stmNone) + '</li>' : !shown.length ? '<li class="st-empty">' + esc(t.stmNoneF) + '</li>' : show.map((o) => {
-    if (o.y) {
-      const y = o.y, g = partyGame(y.p), nm = partyName(y.p), info = { gameId: y.p.gameId || null, game: g ? g.nDe : nm, year: y.p.year || null, mem: false };
-      const k = vtKeyOf(info.gameId, info.game), on = vtMineHas(k), tip = fill(on ? t.vtBtnOn : t.vtBtn, { d: vtDayTxt(), m: vt.max });
-      return '<li class="vt-row planned"><span class="rk cal" aria-hidden="true">📅</span>' + thumbHtml(y.p, g, nm) +
-        '<div><div class="nm">' + esc(nm) + ' ' + '<span class="pchip plan">' + esc(t.stmPlanned) + '</span>' + '</div><div class="plan-info">' + esc(planInfo(y)) + '</div></div><div class="acts">' +
-        '<button type="button" class="vote' + (on ? ' on' : '') + '" data-vround="' + esc(y.id) + '" aria-pressed="' + on + '" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + ICO_UP + '</button>' +
-        '<button type="button" class="btn btn-outline" data-stmgo="' + esc(y.id) + '">' + esc(t.stmToRound) + '</button></div></li>';
-    }
     const x = o.x, g = x.gameId ? byId[x.gameId] : null, nm = g ? name(g) : x.game, on = vtMineHas(x.key), mg = memFor(x.gameId, x.game);
     const tip = fill(on ? t.vtBtnOn : t.vtBtn, { d: vtDayTxt(), m: vt.max }) + vtWho(x);
-    let acts = '<button type="button" class="vote' + (on ? ' on' : '') + '" data-vk="' + esc(x.key) + '" aria-pressed="' + on + '" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + ICO_UP + '<span>' + x.n + '</span></button>';
-    if (o.r.length) acts += '<button type="button" class="btn btn-outline" data-stmgo="' + esc(o.r[0].id) + '">' + esc(t.stmToRound) + '</button>';
+    let acts = rdMini(g || mg) + '<button type="button" class="vote' + (on ? ' on' : '') + '" data-vk="' + esc(x.key) + '" aria-pressed="' + on + '" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + ICO_UP + '<span>' + x.n + '</span></button>';
+    if (o.r.length) acts += '<button type="button" class="btn btn-outline" data-stmjump="' + esc(o.r[0].id) + '">' + esc(t.stmToRound) + '</button>';
     else if (!g && mg && !rndMine(mg)) acts += '<button type="button" class="btn btn-quiet" data-vtbring="' + esc(mg.key) + '">' + esc(t.brAsk) + '</button>';
     else acts += '<button type="button" class="btn btn-primary" data-vtoffer="' + esc(x.key) + '">' + esc(t.ptNew) + '</button>';
     return '<li class="vt-row' + (o.r.length ? ' planned' : '') + '"><span class="rk">' + (o.i + 1) + '</span>' + thumbHtml({ guest: !g, gameId: x.gameId }, g, nm) +
-      '<div><div class="nm">' + esc(nm) + (!g && !mg ? ' <span class="src guest">' + esc(t.guestTag) + '</span>' : '') + (o.r.length ? ' ' + '<span class="pchip plan">' + esc(t.stmPlanned) + '</span>' : '') + '</div><div class="who">' + esc((x.n === 1 ? t.vtN1 : fill(t.vtNn, { n: x.n })) + ': ' + x.names.join(', ')) + '</div>' +
-      o.r.map((y) => '<div class="plan-info">📅 ' + esc(planInfo(y)) + '</div>').join('') + '</div><div class="acts">' + acts + '</div></li>';
+      '<div class="txt"><div class="nm">' + esc(nm) + (!g && !mg ? ' <span class="src guest">' + esc(t.guestTag) + '</span>' : '') + (o.r.length ? ' ' + '<span class="pchip plan">' + esc(t.stmPlanned) + '</span>' : '') + '</div><div class="who">' + esc((x.n === 1 ? t.vtN1 : fill(t.vtNn, { n: x.n })) + ': ' + x.names.join(', ')) + '</div></div><div class="acts">' + acts + '</div></li>';
+  }).join('');
+  // Schon geplante Runden für den Tag: eigene Liste darunter, ohne Daumen, mit Mitspielen wie unter „Mitspieler gesucht“.
+  $('stmPlanH').hidden = !rounds.length; $('stmPlanH').textContent = t.stmPlannedH;
+  $('stmPlan').innerHTML = rounds.map((y) => {
+    const g = partyGame(y.p), nm = partyName(y.p), ja = partyJoinActs(y), memOnly = membersOnlyJoin(y.p);
+    const acts = rdMini(g || memFor(y.p.gameId, nm)) + '<div class="ja">' + (ja || '<button type="button" class="btn btn-outline" data-stmgo="' + esc(y.id) + '">' + esc(t.stmToRound) + '</button>') + '</div>';
+    const jf = partyJoinForm(y);
+    return '<li class="vt-row" id="stm-round-' + esc(y.id) + '"><span class="rk cal" aria-hidden="true">📅</span>' + thumbHtml(y.p, g, nm) +
+      '<div class="txt"><div class="nm">' + esc(nm) + (memOnly ? ' <span class="src mem">' + esc(t.ptMemOnly) + '</span>' : '') + '</div><div class="plan-info">' + esc(planInfo(y)) + '</div></div><div class="acts">' + acts + '</div>' +
+      (jf ? '<div class="jf">' + jf + '</div>' : '') + '</li>';
   }).join('');
   $('vtMore').hidden = stmF !== 'all' || shown.length <= 12; $('vtMore').textContent = vtOpenAll ? t.vtLess : fill(t.vtAll, { n: shown.length });
   renderStmRes();
@@ -3265,7 +3343,7 @@ document.addEventListener('click', (e) => {
   let b;
   if ((b = e.target.closest('[data-stmgo]'))) { goRound(b.dataset.stmgo); return; }
   if ((b = e.target.closest('[data-stmgo-tab]'))) { e.preventDefault(); try { history.replaceState(null, '', '#stammtisch'); } catch (x) { location.hash = 'stammtisch'; } renderView(); renderVotes(); window.scrollTo(0, 0); return; }
-  if ((b = e.target.closest('[data-vround]'))) { const y = parties.find((z) => z.id === b.dataset.vround); if (!y) return; const g = partyGame(y.p); doVote({ gameId: y.p.gameId || null, game: g ? g.nDe : partyName(y.p), year: y.p.year || null, mem: false }, b); return; }
+  if ((b = e.target.closest('[data-stmjump]'))) { const el = document.getElementById('stm-round-' + b.dataset.stmjump); if (el) { el.scrollIntoView({ behavior: reduceMotionQ() ? 'auto' : 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } return; }
   if ((b = e.target.closest('[data-stmday]')) || (b = e.target.closest('#stmOffer'))) {
     const day = b.dataset.stmday || vt.day; openParty();
     if (day >= todayIso()) { $('pDate').value = day; calMonth = day.slice(0, 7); }
