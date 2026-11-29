@@ -1655,6 +1655,18 @@ function rdSvg(g, mini) {
   return h + '</svg>';
 }
 const rdMini = (g) => rdSvg(g, true) || '<span class="rdm-empty" aria-hidden="true"></span>';
+// Gastspiele mit BGG-ID: Profil vom Server (/api/games/profiles, dort von BGG geholt und gemerkt), einmal pro ID angefragt.
+const guestProf = {}, guestProfAsked = new Set(), rdPick = (...a) => a.find((g) => g && g.r > 0) || null;
+function guestG(id) {
+  const d = guestProf[Number(id)]; if (!d) return null;
+  const t2 = d.t2 || d.t1 || 0;
+  return { r: d.r, w: d.w, u: d.u, recR: rg(d.rec), t1: d.t1 || 0, t2: d.t2 || 0, t: t2, ld: typeof d.ld === 'number' ? d.ld : -1 };
+}
+async function loadGuestProf(ids) {
+  const need = [...new Set(ids.map(Number).filter((x) => x > 0 && !guestProfAsked.has(x)))]; if (!need.length) return;
+  need.forEach((x) => guestProfAsked.add(x));
+  try { const r = await api('GET', '/games/profiles?ids=' + need.join(',')); Object.assign(guestProf, (r && r.profiles) || {}); if (Object.keys((r && r.profiles) || {}).length) renderVotes(); } catch (e) { /* ohne Radar */ }
+}
 const bestTxt = (g) => (g.bestR.length ? g.bestR.map(([lo, hi]) => fmt(lo, hi)).join(', ') : fmt(g.p1, g.p2));
 // Erweiterungen als Liste, ein Punkt pro Erweiterung. Der Grundspielname wird vorne abgeschnitten,
 // auch wenn das Grundspiel einen Zusatz trägt (z. B. „Aeon's End (englisch, KS)“ → „The Depths“).
@@ -3270,28 +3282,29 @@ function renderVotes() {
     return '<button type="button" class="linkbtn" data-stmday="' + esc(x) + '">' + esc(n === 1 ? fill(t.stmLaterN1, { d: dayLabel(x) }) : n ? fill(t.stmLaterN, { d: dayLabel(x), n }) : dayLabel(x)) + '</button>'; }).join(' · ') : '';
   $('stmFilter').innerHTML = [['all', t.stmFAll], ['wish', t.stmFWish], ['plan', t.stmFPlan]].map(([k, l]) => '<button type="button" class="chip" data-stmf="' + k + '" aria-pressed="' + (stmF === k) + '">' + esc(l) + '</button>').join('');
   $('stmLegend').textContent = t.stmLegend;
-  // Abstimmungsliste: nur Wünsche nach Stimmen; Spiele mit Runde orange markiert (Knopf springt zur Runde unten).
-  const rows = vt.list.map((x, i) => ({ x, i, r: rounds.filter((y) => vtSameGame(x, y)) }));
+  // Abstimmungsliste: nur Wünsche ohne geplante Runde; Spiele mit Runde stehen nur unten bei den geplanten Runden (mit ihren Stimmen).
+  const rows = vt.list.filter((x) => !rounds.some((y) => vtSameGame(x, y))).map((x, i) => ({ x, i, r: [] }));
   const shown = rows.filter((o) => stmF === 'all' || (stmF === 'wish' ? !o.r.length : o.r.length));
   const show = vtOpenAll || stmF !== 'all' ? shown : shown.slice(0, 12);
   $('vtList').innerHTML = !rows.length ? '<li class="st-empty">' + esc(t.stmNone) + '</li>' : !shown.length ? '<li class="st-empty">' + esc(t.stmNoneF) + '</li>' : show.map((o) => {
     const x = o.x, g = x.gameId ? byId[x.gameId] : null, nm = g ? name(g) : x.game, on = vtMineHas(x.key), mg = memFor(x.gameId, x.game);
     const tip = fill(on ? t.vtBtnOn : t.vtBtn, { d: vtDayTxt(), m: vt.max }) + vtWho(x);
-    let acts = rdMini(g || mg) + '<button type="button" class="vote' + (on ? ' on' : '') + '" data-vk="' + esc(x.key) + '" aria-pressed="' + on + '" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + ICO_UP + '<span>' + x.n + '</span></button>';
+    let acts = rdMini(rdPick(g, mg, guestG(x.gameId))) + '<button type="button" class="vote' + (on ? ' on' : '') + '" data-vk="' + esc(x.key) + '" aria-pressed="' + on + '" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + ICO_UP + '<span>' + x.n + '</span></button>';
     if (o.r.length) acts += '<button type="button" class="btn btn-outline" data-stmjump="' + esc(o.r[0].id) + '">' + esc(t.stmToRound) + '</button>';
     else if (!g && mg && !rndMine(mg)) acts += '<button type="button" class="btn btn-quiet" data-vtbring="' + esc(mg.key) + '">' + esc(t.brAsk) + '</button>';
     else acts += '<button type="button" class="btn btn-primary" data-vtoffer="' + esc(x.key) + '">' + esc(t.ptNew) + '</button>';
     return '<li class="vt-row' + (o.r.length ? ' planned' : '') + '"><span class="rk">' + (o.i + 1) + '</span>' + thumbHtml({ guest: !g, gameId: x.gameId }, g, nm) +
       '<div class="txt"><div class="nm">' + esc(nm) + (!g && !mg ? ' <span class="src guest">' + esc(t.guestTag) + '</span>' : '') + (o.r.length ? ' ' + '<span class="pchip plan">' + esc(t.stmPlanned) + '</span>' : '') + '</div><div class="who">' + esc((x.n === 1 ? t.vtN1 : fill(t.vtNn, { n: x.n })) + ': ' + x.names.join(', ')) + '</div></div><div class="acts">' + acts + '</div></li>';
   }).join('');
+  loadGuestProf(vt.list.filter((x) => x.gameId && !byId[x.gameId]).map((x) => x.gameId).concat(rounds.filter((y) => y.p.gameId && !partyGame(y.p)).map((y) => y.p.gameId)));
   // Schon geplante Runden für den Tag: eigene Liste darunter, ohne Daumen, mit Mitspielen wie unter „Mitspieler gesucht“.
   $('stmPlanH').hidden = !rounds.length; $('stmPlanH').textContent = t.stmPlannedH;
   $('stmPlan').innerHTML = rounds.map((y) => {
-    const g = partyGame(y.p), nm = partyName(y.p), ja = partyJoinActs(y), memOnly = membersOnlyJoin(y.p);
-    const acts = rdMini(g || memFor(y.p.gameId, nm)) + '<div class="ja">' + (ja || '<button type="button" class="btn btn-outline" data-stmgo="' + esc(y.id) + '">' + esc(t.stmToRound) + '</button>') + '</div>';
+    const g = partyGame(y.p), nm = partyName(y.p), ja = partyJoinActs(y), memOnly = membersOnlyJoin(y.p), vx = vt.list.find((x) => vtSameGame(x, y));
+    const acts = rdMini(rdPick(g, memFor(y.p.gameId, nm), guestG(y.p.gameId))) + '<div class="ja">' + (ja || '<button type="button" class="btn btn-outline" data-stmgo="' + esc(y.id) + '">' + esc(t.stmToRound) + '</button>') + '</div>';
     const jf = partyJoinForm(y);
     return '<li class="vt-row" id="stm-round-' + esc(y.id) + '"><span class="rk cal" aria-hidden="true">📅</span>' + thumbHtml(y.p, g, nm) +
-      '<div class="txt"><div class="nm">' + esc(nm) + (memOnly ? ' <span class="src mem">' + esc(t.ptMemOnly) + '</span>' : '') + '</div><div class="plan-info">' + esc(planInfo(y)) + '</div></div><div class="acts">' + acts + '</div>' +
+      '<div class="txt"><div class="nm">' + esc(nm) + (memOnly ? ' <span class="src mem">' + esc(t.ptMemOnly) + '</span>' : '') + '</div><div class="plan-info">' + esc(planInfo(y)) + '</div>' + (vx ? '<div class="who">👍 ' + esc((vx.n === 1 ? t.vtN1 : fill(t.vtNn, { n: vx.n })) + ': ' + [...new Set(vx.names)].join(', ')) + '</div>' : '') + '</div><div class="acts">' + acts + '</div>' +
       (jf ? '<div class="jf">' + jf + '</div>' : '') + '</li>';
   }).join('');
   $('vtMore').hidden = stmF !== 'all' || shown.length <= 12; $('vtMore').textContent = vtOpenAll ? t.vtLess : fill(t.vtAll, { n: shown.length });
