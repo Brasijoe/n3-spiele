@@ -1,5 +1,5 @@
 import { bggSearch, refreshGeeklist } from './bgg.js';
-import { syncExtras, listExtras, coverResponse, listGuestWeights, fillGuestWeights } from './games.js';
+import { syncExtras, listExtras, coverResponse, listGuestWeights, fillGuestWeights, guestProfiles } from './games.js';
 import { authRoute, currentUser } from './auth.js';
 import { memberGamesRoute, backfillMemberGames, pruneMemberGames } from './membergames.js';
 import { wantedRoute, expireWanted, myWanted } from './wanted.js';
@@ -503,6 +503,12 @@ async function route(req, env, ctx, url) {
     // Nicht cachen: sonst bliebe eine leere erste Antwort im Browser hängen.
     if (await allow(env, 'weights:' + ip, 30, 60)) { try { await fillGuestWeights(env); } catch (e) { console.log('guest weights failed', e.code || e.message); } }
     const r = json({ weights: await listGuestWeights(env) }); r.headers.set('cache-control', 'no-store'); return r;
+  }
+  if (path === '/games/profiles' && m === 'GET') {
+    // BGG-Profile (Radar) für Gastspiele aus Abstimmung und geplanten Runden; BGG nur mit freiem Kontingent fragen.
+    const ids = String(url.searchParams.get('ids') || '').split(',');
+    const fetchMax = (await allow(env, 'profiles:' + ip, 30, 60)) ? 20 : 0;
+    const r = json({ profiles: await guestProfiles(env, ids, fetchMax) }); r.headers.set('cache-control', 'no-store'); return r;
   }
   if ((g = path.match(/^\/cover\/(\d+)(-big)?(?:\.\w+)?$/)) && m === 'GET') {
     if (!(await allow(env, 'cover:' + ip, 120, 60))) return fail(429, 'rate_limited');
