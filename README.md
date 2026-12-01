@@ -288,4 +288,4 @@ Only when Johannes says so. In `wrangler.toml`, replace the test values with the
 
 ## 16. Open ideas
 
-Only after agreement: own address like `spiele.nerd-nexus.de`; `/code` for non-members only time-limited (2 weeks, max 2 times); installable web app (PWA); a script that rebuilds the built-in game data from the GeekList.
+`/code` for non-members only time-limited (2 weeks, max 2 times); installable web app (PWA); a script that rebuilds the built-in game data from the GeekList.
