@@ -246,10 +246,41 @@ async function cmdLog(i, env) {
   const players = Number(opt(i, 'spieler')); if (!game || !(players >= 1 && players <= 99)) return say('Bitte Spiel und Spielerzahl angeben.');
   const date = parseDate(opt(i, 'datum') || 'heute'); if (!date) return say('Datum nicht verstanden.');
   const dur = opt(i, 'dauer');
-  const w = who(i);
+  const w = who(i), pid = newId();
   await env.DB.prepare("INSERT INTO plays(id, game_id, game, guest, year, date, players, winner, note, duration, first_play, created_at, logged_by, via, by_discord) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,0,?11,?12,'discord',?13)")
-    .bind(newId(), gameId, game.slice(0, 120), 0, year, date, players, str(opt(i, 'sieger'), 80), str(opt(i, 'hinweis'), 200), dur ? Math.round(Number(dur)) : null, new Date().toISOString(), w.name, w.id).run();
-  return say(`Eingetragen: ${game}, ${players} Spielende, ${fmtDate(date)} ✓`);
+    .bind(pid, gameId, game.slice(0, 120), 0, year, date, players, str(opt(i, 'sieger'), 80), str(opt(i, 'hinweis'), 200), dur ? Math.round(Number(dur)) : null, new Date().toISOString(), w.name, w.id).run();
+  const msg = `Eingetragen: ${game}, ${players} Spielende, ${fmtDate(date)} ✓`;
+  // War an dem Tag eine Runde geplant? Gleiches Spiel: direkt verknüpfen. Anderes Spiel: nachfragen, ob es diese Runde war.
+  const { results: rounds } = await env.DB.prepare('SELECT id, game_id, game, date, time FROM parties WHERE date = ?1 AND play_id IS NULL ORDER BY time LIMIT 4').bind(date).all();
+  if (!rounds.length) return say(msg);
+  const hit = rounds.find((r) => sameGame(r, { game_id: gameId, game }));
+  if (hit) {
+    const r = await env.DB.prepare('UPDATE parties SET play_id = ?1 WHERE id = ?2 AND play_id IS NULL').bind(pid, hit.id).run();
+    if (r.meta && r.meta.changes) { try { await syncParty(env, hit.id, true); } catch (e) { console.log('party sync after /log failed', e && e.message); } return say(`${msg}\nMit der Runde **${hit.game}** (${fmtDate(hit.date)}${hit.time ? ', ' + hit.time : ''}) verknüpft.`); }
+    return say(msg);
+  }
+  return reply({ type: 4, data: { flags: 64, content: `${msg}\n\nAn diesem Tag war ${rounds.length === 1 ? 'eine Runde' : 'mehr als eine Runde'} geplant. **War deine Partie diese Runde?** Dann wird sie als gespielt markiert und deine Partie zählt für die Runde.`,
+    components: [{ type: 1, components: rounds.map((r) => ({ type: 2, style: 1, label: `Ja: ${r.game}${r.time ? ' ' + r.time : ''}`.slice(0, 80), custom_id: `plink:${r.id}:${pid}` }))
+      .concat([{ type: 2, style: 2, label: 'Nein, spontan gespielt', custom_id: `plink:-:${pid}` }]) }] } });
+}
+
+// Antwort auf die Frage nach /log: Partie mit der gewählten Runde verknüpfen (Spiel wird auf das der Runde gesetzt).
+async function playLinkButton(i, env) {
+  const [, partyId, playId] = String(i.data.custom_id).split(':');
+  if (partyId === '-') return done('Ok, als „Spontan gespielt“ eingetragen ✓');
+  const w = who(i);
+  const play = await env.DB.prepare('SELECT id, by_discord FROM plays WHERE id = ?1').bind(playId).first();
+  if (!play) return done('Diese Partie gibt es nicht mehr.');
+  if (play.by_discord && play.by_discord !== w.id) return say('Nur wer die Partie eingetragen hat, kann das beantworten.');
+  if (await env.DB.prepare('SELECT 1 FROM parties WHERE play_id = ?1').bind(playId).first()) return done('Die Partie gehört schon zu einer Runde ✓');
+  const row = await env.DB.prepare('SELECT * FROM parties WHERE id = ?1').bind(partyId).first();
+  if (!row) return done('Diese Runde gibt es nicht mehr.');
+  if (row.play_id) return done('Diese Runde ist schon als gespielt eingetragen.');
+  const r = await env.DB.prepare('UPDATE parties SET play_id = ?1 WHERE id = ?2 AND play_id IS NULL').bind(playId, partyId).run();
+  if (!r.meta || !r.meta.changes) return done('Diese Runde ist schon als gespielt eingetragen.');
+  await env.DB.prepare('UPDATE plays SET game_id = ?1, game = ?2, guest = ?3, year = ?4 WHERE id = ?5').bind(row.game_id, row.game, row.guest || 0, row.year, playId).run();
+  try { await syncParty(env, partyId, true); } catch (e) { console.log('party sync after link failed', e && e.message); }
+  return done(`Mit der Runde **${row.game}** (${fmtDate(row.date)}) verknüpft ✓`);
 }
 
 async function button(i, env, ctx) {
@@ -417,7 +448,7 @@ export async function handleInteraction(req, env, ctx) {
     if (uid) { const a = await env.DB.prepare('SELECT alias FROM members WHERE discord_id = ?1 AND anon = 1').bind(String(uid)).first(); if (a && a.alias) i._pub = a.alias; }
     if (i.type === 2) return i.data.name === 'party' ? await cmdParty(i, env, ctx) : i.data.name === 'log' ? await cmdLog(i, env) : i.data.name === 'code' ? await cmdCode(i, env) : i.data.name === 'runden' ? reply({ type: 4, data: { ...(await overviewMessage(env)), flags: 64 } }) : say('Unbekannter Befehl.');
     const cid = String((i.data && i.data.custom_id) || '');
-    if (i.type === 3) return cid.startsWith('bring') ? await bringButton(i, env, ctx) : cid.startsWith('camp') ? await campaignButton(i, env, ctx) : cid.startsWith('want') ? await wantedButton(i, env, ctx) : cid.startsWith('vote:') ? await votePollButton(i, env, ctx) : cid.startsWith('voteadd') ? await voteAddButton(i, env, ctx) : await button(i, env, ctx);
+    if (i.type === 3) return cid.startsWith('plink:') ? await playLinkButton(i, env) : cid.startsWith('bring') ? await bringButton(i, env, ctx) : cid.startsWith('camp') ? await campaignButton(i, env, ctx) : cid.startsWith('want') ? await wantedButton(i, env, ctx) : cid.startsWith('vote:') ? await votePollButton(i, env, ctx) : cid.startsWith('voteadd') ? await voteAddButton(i, env, ctx) : await button(i, env, ctx);
     if (i.type === 5) return cid === 'voteadd' ? await voteAddSubmit(i, env, ctx) : cid.startsWith('bring') ? await bringSubmit(i, env, ctx) : cid.startsWith('camp') ? await campaignSubmit(i, env, ctx) : cid.startsWith('want') ? await wantedSubmit(i, env, ctx) : await editSubmit(i, env);
   } catch (e) { console.log('discord error', e && e.message); return say('Da ist etwas schiefgelaufen. Bitte nochmal versuchen.'); }
   return say('Nicht unterstützt.');
@@ -781,21 +812,31 @@ async function cmdCode(i, env) {
 // Wird eine Partie ohne Runde eingetragen (z. B. per QR-Code oder über „Partie eintragen“), gilt eine noch offene Runde
 // als gespielt, wenn dasselbe Spiel am Rundentag oder am Tag danach eingetragen wurde. Dann verschwindet sie aus der
 // Übersicht, die Seite zeigt „eingetragen“, und der Discord-Post wird aktualisiert. Jede Partie zählt nur für eine Runde.
+// „Dasselbe Spiel“: gleiche BGG-ID, gleicher Name oder ein Name ist der Grundname des anderen
+// („Everdell“ passt zu „Everdell: Collector's Edition“, aber „Unlock: Star Wars“ nicht zu „Unlock: Exoplanets“).
+const normName = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+export const baseName = (s) => normName(s).split(/\s*(?::| [–—-] |\()/)[0].trim();
+export function sameGame(a, b) {
+  if (a.game_id != null && b.game_id != null && Number(a.game_id) === Number(b.game_id)) return true;
+  const x = normName(a.game), y = normName(b.game);
+  if (!x || !y) return false;
+  return x === y || x === baseName(y) || y === baseName(x);
+}
 export async function linkLoggedPlays(env, sync = true) {
   const today = berlinToday(), from = addDays(today, -30);
-  const { results } = await env.DB.prepare(`SELECT pa.id AS party, (
-      SELECT pl.id FROM plays pl
-      WHERE pl.date >= pa.date AND pl.date <= date(pa.date, '+1 day')
-        AND ((pl.game_id IS NOT NULL AND pl.game_id = pa.game_id) OR lower(trim(pl.game)) = lower(trim(pa.game)))
-        AND NOT EXISTS (SELECT 1 FROM parties o WHERE o.play_id = pl.id)
-      ORDER BY pl.date, pl.created_at LIMIT 1) AS play
-    FROM parties pa WHERE pa.play_id IS NULL AND pa.date >= ?1 AND pa.date <= ?2 ORDER BY pa.date, pa.time LIMIT 60`).bind(from, today).all();
+  const { results: rounds } = await env.DB.prepare('SELECT id, game_id, game, date FROM parties WHERE play_id IS NULL AND date >= ?1 AND date <= ?2 ORDER BY date, time LIMIT 60').bind(from, today).all();
+  if (!rounds.length) return 0;
+  const { results: plays } = await env.DB.prepare(`SELECT pl.id, pl.game_id, pl.game, pl.date FROM plays pl
+      WHERE pl.date >= ?1 AND pl.date <= ?2 AND NOT EXISTS (SELECT 1 FROM parties o WHERE o.play_id = pl.id)
+      ORDER BY pl.date, pl.created_at LIMIT 400`).bind(from, addDays(today, 1)).all();
   const linked = [], used = new Set();
-  for (const r of results) {
-    if (!r.play || used.has(r.play)) continue;
-    const res = await env.DB.prepare('UPDATE parties SET play_id = ?1 WHERE id = ?2 AND play_id IS NULL').bind(r.play, r.party).run();
+  for (const r of rounds) {
+    const next = addDays(r.date, 1);
+    const pl = plays.find((x) => !used.has(x.id) && x.date >= r.date && x.date <= next && sameGame(x, r));
+    if (!pl) continue;
+    const res = await env.DB.prepare('UPDATE parties SET play_id = ?1 WHERE id = ?2 AND play_id IS NULL').bind(pl.id, r.id).run();
     if (res.meta && res.meta.changes === 0) continue;
-    used.add(r.play); linked.push(r.party);
+    used.add(pl.id); linked.push(r.id);
   }
   if (sync && linked.length && discordOn(env)) for (const id of linked) { try { await syncParty(env, id, true); } catch (e) { console.log('party sync after link failed', e && e.message); } }
   return linked.length;
