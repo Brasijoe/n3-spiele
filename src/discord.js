@@ -199,9 +199,10 @@ function editModal(r) {
 }
 
 const modOf = (i) => { const p = BigInt((i.member && i.member.permissions) || '0'); return (p & 0x20n) !== 0n || (p & 0x8n) !== 0n; };
+// i._pub: Alias, wenn die Person anonym erscheinen möchte (gesetzt in handleInteraction).
 export const who = (i) => {
   const u = (i.member && i.member.user) || i.user || {};
-  return { id: u.id, name: str((i.member && i.member.nick) || u.global_name || u.username || 'Spieler', 40) };
+  return { id: u.id, name: str(i._pub || (i.member && i.member.nick) || u.global_name || u.username || 'Spieler', 40) };
 };
 const opt = (i, name) => { const o = (i.data.options || []).find((x) => x.name === name); return o ? o.value : undefined; };
 
@@ -411,6 +412,9 @@ export async function handleInteraction(req, env, ctx) {
   try {
     await ensureCols(env);
     if (i.type === 4) return await autocomplete(i, env, ctx);
+    // Anonym? Dann speichert und zeigt der Bot den Alias statt des Discord-Namens.
+    const uid = ((i.member && i.member.user) || i.user || {}).id;
+    if (uid) { const a = await env.DB.prepare('SELECT alias FROM members WHERE discord_id = ?1 AND anon = 1').bind(String(uid)).first(); if (a && a.alias) i._pub = a.alias; }
     if (i.type === 2) return i.data.name === 'party' ? await cmdParty(i, env, ctx) : i.data.name === 'log' ? await cmdLog(i, env) : i.data.name === 'code' ? await cmdCode(i, env) : i.data.name === 'runden' ? reply({ type: 4, data: { ...(await overviewMessage(env)), flags: 64 } }) : say('Unbekannter Befehl.');
     const cid = String((i.data && i.data.custom_id) || '');
     if (i.type === 3) return cid.startsWith('bring') ? await bringButton(i, env, ctx) : cid.startsWith('camp') ? await campaignButton(i, env, ctx) : cid.startsWith('want') ? await wantedButton(i, env, ctx) : cid.startsWith('vote:') ? await votePollButton(i, env, ctx) : cid.startsWith('voteadd') ? await voteAddButton(i, env, ctx) : await button(i, env, ctx);
@@ -501,6 +505,10 @@ export async function ensureCols(env) {
   const mc = new Set((await env.DB.prepare("SELECT name FROM pragma_table_info('members')").all()).results.map((r) => r.name));
   if (!mc.has('roles')) await env.DB.prepare('ALTER TABLE members ADD COLUMN roles TEXT').run();
   if (!mc.has('bgg_user')) await env.DB.prepare('ALTER TABLE members ADD COLUMN bgg_user TEXT').run();
+  // Anonym erscheinen (siehe anon.js): anon = 1 schaltet es ein, alias ist der fest ausgeloste, eindeutige Name.
+  if (!mc.has('anon')) await env.DB.prepare('ALTER TABLE members ADD COLUMN anon INTEGER NOT NULL DEFAULT 0').run();
+  if (!mc.has('alias')) await env.DB.prepare('ALTER TABLE members ADD COLUMN alias TEXT').run();
+  await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS members_alias ON members(alias)').run();
   // Herkunft der Mitgliederspiele ('bgg' = aus der BGG-Sammlung importiert; nur diese entfernt ein Abgleich automatisch).
   const gc = new Set((await env.DB.prepare("SELECT name FROM pragma_table_info('member_games')").all()).results.map((r) => r.name));
   if (!gc.has('src')) {
@@ -762,7 +770,7 @@ export async function stillMember(env, m) {
 }
 
 async function cmdCode(i, env) {
-  const w = who(i);
+  const w = who({ ...i, _pub: null }); // members.name bleibt der echte Name
   const code = newMemberCode();
   await env.DB.prepare('INSERT INTO members(discord_id, name, code_hash, blocked, created_at, checked_at, roles) VALUES(?1, ?2, ?3, 0, ?4, ?5, ?6) ON CONFLICT(discord_id) DO UPDATE SET name = excluded.name, code_hash = excluded.code_hash, checked_at = excluded.checked_at, roles = excluded.roles')
     .bind(w.id, w.name, await codeHash(code), new Date().toISOString(), Date.now(), JSON.stringify((i.member && i.member.roles) || [])).run();

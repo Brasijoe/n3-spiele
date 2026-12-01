@@ -7,6 +7,7 @@ import { fetchThings } from './games.js';
 import { fetchCollection } from './bgg.js';
 import { getBooking, isMember } from './booking.js';
 import { checkAccess } from './auth.js';
+import { PUB_SQL } from './anon.js';
 
 const enc = new TextEncoder();
 const sha256 = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s))), (x) => x.toString(16).padStart(2, '0')).join('');
@@ -26,7 +27,7 @@ export const memberGameOut = (r) => ({ id: r.id, gameId: r.game_id, game: r.game
 // Öffentliche Liste: nur Spiele von Personen, die noch Mitglied sind (Rolle laut Verwaltung).
 export async function listMemberGames(env) {
   const rule = await getBooking(env);
-  const { results } = await env.DB.prepare('SELECT g.*, m.name AS owner_name, m.roles AS owner_roles FROM member_games g JOIN members m ON m.discord_id = g.discord_id WHERE m.blocked = 0 ORDER BY g.game COLLATE NOCASE').all();
+  const { results } = await env.DB.prepare(`SELECT g.*, ${PUB_SQL} AS owner_name, m.roles AS owner_roles FROM member_games g JOIN members m ON m.discord_id = g.discord_id WHERE m.blocked = 0 ORDER BY g.game COLLATE NOCASE`).all();
   return results.filter((r) => isMember(rule, r.owner_roles)).map(memberGameOut);
 }
 
@@ -144,13 +145,13 @@ export async function memberGamesRoute(req, env, ctx, path, m, ip, h) {
       ev = e.event;
     }
     if (!discordOn(env)) return fail(503, 'discord_off');
-    const mg = await env.DB.prepare('SELECT g.*, m.name AS owner_name FROM member_games g JOIN members m ON m.discord_id = g.discord_id WHERE g.id = ?1').bind(g[1]).first();
+    const mg = await env.DB.prepare(`SELECT g.*, ${PUB_SQL} AS owner_name FROM member_games g JOIN members m ON m.discord_id = g.discord_id WHERE g.id = ?1`).bind(g[1]).first();
     if (!mg) return fail(404, 'not_found');
     // Dasselbe Spiel bei mehreren Mitgliedern: alle Besitzer (außer der anfragenden Person) bekommen die Anfrage.
     const rule = await getBooking(env);
     const sib = (mg.game_id
-      ? await env.DB.prepare('SELECT g.id, g.discord_id, m.name, m.roles FROM member_games g JOIN members m ON m.discord_id = g.discord_id WHERE m.blocked = 0 AND g.game_id = ?1 ORDER BY g.created_at').bind(mg.game_id).all()
-      : await env.DB.prepare('SELECT g.id, g.discord_id, m.name, m.roles FROM member_games g JOIN members m ON m.discord_id = g.discord_id WHERE m.blocked = 0 AND g.game_id IS NULL AND lower(g.game) = lower(?1) ORDER BY g.created_at').bind(mg.game).all()).results;
+      ? await env.DB.prepare(`SELECT g.id, g.discord_id, ${PUB_SQL} AS name, m.roles FROM member_games g JOIN members m ON m.discord_id = g.discord_id WHERE m.blocked = 0 AND g.game_id = ?1 ORDER BY g.created_at`).bind(mg.game_id).all()
+      : await env.DB.prepare(`SELECT g.id, g.discord_id, ${PUB_SQL} AS name, m.roles FROM member_games g JOIN members m ON m.discord_id = g.discord_id WHERE m.blocked = 0 AND g.game_id IS NULL AND lower(g.game) = lower(?1) ORDER BY g.created_at`).bind(mg.game).all()).results;
     let owners = [...new Map(sib.filter((o) => o.discord_id !== a.member.discord_id && (o.id === mg.id || isMember(rule, o.roles))).map((o) => [o.discord_id, { id: o.discord_id, name: o.name || '?', mg: o.id }])).values()].slice(0, MAX_OWNERS);
     if (!owners.length) return fail(400, mg.discord_id === a.member.discord_id ? 'own_game' : 'not_found');
     const dates = [...new Set((Array.isArray(b.dates) ? b.dates : []).map((d) => str(d, 10)))].sort();

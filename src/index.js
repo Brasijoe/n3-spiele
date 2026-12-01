@@ -1,6 +1,7 @@
 import { bggSearch, refreshGeeklist } from './bgg.js';
 import { syncExtras, listExtras, coverResponse, listGuestWeights, fillGuestWeights, guestProfiles } from './games.js';
 import { authRoute, currentUser } from './auth.js';
+import { anonKey, anonKeys, isAnonKey, maskParty, hideReal, newAlias, renameEverywhere } from './anon.js';
 import { memberGamesRoute, backfillMemberGames, pruneMemberGames } from './membergames.js';
 import { wantedRoute, expireWanted, myWanted } from './wanted.js';
 import { votesRoute, expireVotes, myVotes, myLocked } from './votes.js';
@@ -49,6 +50,8 @@ async function isAdmin(req, env, ip) {
 // Angemeldet (Sitzung aus Discord-Login oder /code) oder persönlicher Code. Gibt { member } oder { err } zurück.
 const checkMember = (req, env, ip) => currentUser(req, env, allow, ip);
 const status = (err) => (err === 'rate_limited' ? 429 : 403);
+// Eigener Schlüssel in Runden-Antworten: 'd<Discord-ID>', bei anonymen Personen der öffentliche Ersatzschlüssel.
+const pubKey = async (env, mem) => (mem.anon ? anonKey(env, mem.discord_id) : 'd' + mem.discord_id);
 // Eigene Einträge: Partien mit by_discord, Runden mit host_discord.
 async function ownerOrAdmin(req, env, ip, ownerId) {
   if (req.headers.has('x-admin-token')) return (await isAdmin(req, env, ip)) ? { admin: true } : { err: 'forbidden' };
@@ -134,7 +137,32 @@ async function route(req, env, ctx, url) {
     const bggUser = p3.results.some((r) => r.src === 'bgg') ? ((await env.DB.prepare('SELECT bgg_user FROM members WHERE discord_id = ?1').bind(u.member.discord_id).first().catch(() => null)) || {}).bgg_user || '' : '';
     const wd = await myWanted(env, u.member.discord_id);
     const votes = await myVotes(env, u.member.discord_id), votesLocked = await myLocked(env, u.member.discord_id);
-    return json({ id: u.member.discord_id, name: u.member.name, member, wanted: wd.mine, wantedJoined: wd.joined, votes, votesLocked, plays: p1.results.map((r) => r.id), parties: p2.results.map((r) => r.id), memberGames: p3.results.map((r) => r.id), bggUser, bggSynced: p3.results.some((r) => r.src === 'bgg') });
+    // name = echter Name (nur für einen selbst); alias/anon: anonym erscheinen; key = eigener Schlüssel in Runden-Antworten.
+    return json({ id: u.member.discord_id, name: u.member.realName, alias: u.member.alias || '', anon: !!u.member.anon, key: await pubKey(env, u.member), member, wanted: wd.mine, wantedJoined: wd.joined, votes, votesLocked, plays: p1.results.map((r) => r.id), parties: p2.results.map((r) => r.id), memberGames: p3.results.map((r) => r.id), bggUser, bggSynced: p3.results.some((r) => r.src === 'bgg') });
+  }
+  if (path === '/my/anon' && m === 'POST') {
+    // Anonym erscheinen ein-/ausschalten. Der Alias wird beim ersten Mal ausgelost und bleibt danach fest.
+    const u = await checkMember(req, env, ip); if (u.err) return fail(status(u.err), u.err);
+    if (!(await allow(env, 'anon:' + u.member.discord_id, 10, 3600))) return fail(429, 'rate_limited');
+    const b = await body(req), on = b.on === true, me = u.member;
+    let alias = me.alias;
+    if (!alias) {
+      for (let t = 0; t < 5 && !alias; t++) {
+        const a = await newAlias(env);
+        const r = await env.DB.prepare('UPDATE members SET alias = ?1 WHERE discord_id = ?2 AND alias IS NULL').bind(a, me.discord_id).run().catch(() => null); // eindeutiger Index
+        if (r && r.meta.changes) alias = a;
+        else alias = ((await env.DB.prepare('SELECT alias FROM members WHERE discord_id = ?1').bind(me.discord_id).first()) || {}).alias || null;
+      }
+      if (!alias) return fail(503, 'busy');
+    }
+    if (!!me.anon !== on) {
+      await env.DB.prepare('UPDATE members SET anon = ?1 WHERE discord_id = ?2').bind(on ? 1 : 0, me.discord_id).run();
+      await ensurePlayCols(env);
+      const touched = await renameEverywhere(env, me.discord_id, on ? me.realName : alias, on ? alias : me.realName, berlinToday());
+      if (discordOn(env)) for (const id of touched.slice(0, 15)) bg(ctx, syncParty(env, id));
+      if (discordOn(env)) bg(ctx, syncVotePoll(env));
+    }
+    return json({ ok: true, anon: on, alias, key: on ? await anonKey(env, me.discord_id) : 'd' + me.discord_id });
   }
   if (path === '/plays' && m === 'GET') {
     const { results } = await env.DB.prepare('SELECT * FROM plays ORDER BY created_at DESC LIMIT 500').all();
@@ -143,12 +171,12 @@ async function route(req, env, ctx, url) {
   if (path === '/plays' && m === 'POST') {
     // Zwei Wege: persönlicher Code (Discord) oder Club-Schlüssel aus dem QR-Code (dann ist ein Name Pflicht).
     const viaQr = req.headers.has('x-log-key');
-    let by, byId = null;
+    let by, byId = null, hider = null;
     if (viaQr) {
       const err = await checkLogKey(req, env, ip); if (err) return fail(err === 'rate_limited' ? 429 : 403, err);
     } else {
       const auth = await checkMember(req, env, ip); if (auth.err) return fail(auth.err === 'rate_limited' ? 429 : 403, auth.err);
-      by = auth.member.name; byId = auth.member.discord_id;
+      by = auth.member.name; byId = auth.member.discord_id; hider = auth.member;
     }
     if (!(await allow(env, 'w:' + ip, 40, 600))) return fail(429, 'rate_limited');
     const b = await body(req);
@@ -164,7 +192,7 @@ async function route(req, env, ctx, url) {
     if (duration != null && !(duration >= 1 && duration <= 1440)) return fail(400, 'invalid');
     const id = newId();
     await env.DB.prepare('INSERT INTO plays(id, game_id, game, guest, year, date, players, winner, note, duration, first_play, created_at, logged_by, via, by_discord, names) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16)')
-      .bind(id, int(b.gameId), game, b.guest ? 1 : 0, int(b.year), date, players, str(b.winner, 80), str(b.note, 200), duration, b.firstPlay ? 1 : 0, new Date().toISOString(), by, viaQr ? 'qr' : 'web', byId, str(b.names, 300) || null).run();
+      .bind(id, int(b.gameId), game, b.guest ? 1 : 0, int(b.year), date, players, hideReal(str(b.winner, 80), hider), hideReal(str(b.note, 200), hider), duration, b.firstPlay ? 1 : 0, new Date().toISOString(), by, viaQr ? 'qr' : 'web', byId, hideReal(str(b.names, 300), hider) || null).run();
     if (b.sessionId) await linkSessionPlay(env, str(b.sessionId, 40), id);
     else if (b.partyId) { await env.DB.prepare('UPDATE parties SET play_id = ?1 WHERE id = ?2 AND play_id IS NULL').bind(id, str(b.partyId, 40)).run(); if (discordOn(env)) bg(ctx, ensureCols(env).then(() => syncParty(env, str(b.partyId, 40)))); }
     // Ohne Runde eingetragen (z. B. per QR-Code): passende offene Runde desselben Tages als gespielt markieren.
@@ -184,7 +212,7 @@ async function route(req, env, ctx, url) {
     if (duration != null && !(duration >= 1 && duration <= 1440)) return fail(400, 'invalid');
     // Mitspielernamen nur ändern, wenn mitgeschickt (die Verwaltungsliste schickt sie nicht mit).
     const r = await env.DB.prepare('UPDATE plays SET date = ?1, players = ?2, winner = ?3, note = ?4, duration = ?5, first_play = ?6, logged_by = ?7, names = CASE WHEN ?9 THEN ?10 ELSE names END WHERE id = ?8')
-      .bind(date, players, str(b.winner, 80), str(b.note, 200), duration, b.firstPlay ? 1 : 0, str(b.loggedBy, 40) || null, g[1], b.names === undefined ? 0 : 1, str(b.names, 300) || null).run();
+      .bind(date, players, hideReal(str(b.winner, 80), who.member), hideReal(str(b.note, 200), who.member), duration, b.firstPlay ? 1 : 0, str(b.loggedBy, 40) || null, g[1], b.names === undefined ? 0 : 1, hideReal(str(b.names, 300), who.member) || null).run();
     if (!r.meta.changes) return fail(404, 'not_found');
     return json({ ok: true });
   }
@@ -199,7 +227,9 @@ async function route(req, env, ctx, url) {
 
   if (path === '/parties' && m === 'GET') {
     const { results } = await env.DB.prepare('SELECT * FROM parties ORDER BY date DESC, time DESC LIMIT 200').all();
-    return json(results.map(partyOut));
+    await ensureCols(env);
+    const keys = await anonKeys(env); // keine Discord-IDs anonymer Personen nach außen
+    return json(results.map((r) => maskParty(partyOut(r), keys)));
   }
   if (path === '/parties' && m === 'POST') {
     // Zwei Wege: persönlicher Code (Discord) oder Event-Code (dann ist ein Name Pflicht und nur Eventtage sind erlaubt).
@@ -208,7 +238,7 @@ async function route(req, env, ctx, url) {
     if (auth.err) return fail(auth.err === 'rate_limited' ? 429 : 403, auth.err);
     if (!(await allow(env, 'w:' + ip, 40, 600))) return fail(429, 'rate_limited');
     const b = await body(req), ev = auth.event;
-    const game = str(b.game, 120), date = str(b.date, 10), time = str(b.time, 5), seats = int(b.seats), host = ev ? str(b.host, 40) : auth.member.name, note = str(b.note, NOTE_MAX);
+    const game = str(b.game, 120), date = str(b.date, 10), time = str(b.time, 5), seats = int(b.seats), host = ev ? str(b.host, 40) : auth.member.name, note = hideReal(str(b.note, NOTE_MAX), auth.member);
     if (ev && !host) return fail(400, 'name_missing');
     const minP = int(b.minPlayers); if (minP != null && !(minP >= 2 && minP <= seats)) return fail(400, 'bad_min');
     if (!game || !host || !isDate(date) || !(seats >= 2 && seats <= 30) || (time && !/^\d{2}:\d{2}$/.test(time))) return fail(400, 'invalid');
@@ -234,7 +264,8 @@ async function route(req, env, ctx, url) {
   }
   if ((g = path.match(/^\/parties\/([\w-]+)\/join$/)) && m === 'POST') {
     if (!(await allow(env, 'join:' + ip, 30, 600))) return fail(429, 'rate_limited');
-    const b = await body(req), key = str(b.key, 32), name = str(b.name, 40);
+    const b = await body(req), key = str(b.key, 32);
+    let name = str(b.name, 40);
     if (!KEY_RE.test(key) || !name) return fail(400, 'invalid');
     // Außerhalb der Stammtisch-Tage (und ohne Event) dürfen nur Mitglieder mitspielen: dafür anmelden (Discord oder /code).
     await ensureCols(env);
@@ -248,8 +279,8 @@ async function route(req, env, ctx, url) {
     }
     // Atomar: nur eintragen, wenn noch ein Platz frei ist (Gastgeber belegt einen Platz).
     // Angemeldet (Discord oder /code)? Dann die Discord-ID mitspeichern, damit der Bot die Person zum Thread der Runde hinzufügt.
-    let did = null;
-    if (req.headers.get('x-session') || req.headers.get('x-member-code')) { const u = await checkMember(req, env, ip); if (!u.err) did = u.member.discord_id; }
+    let did = null, pk = null;
+    if (req.headers.get('x-session') || req.headers.get('x-member-code')) { const u = await checkMember(req, env, ip); if (!u.err) { did = u.member.discord_id; name = u.member.name; pk = await pubKey(env, u.member); } }
     // Reservierter Platz (Runde aus „Hat jemand …?“): angemeldet bestätigen, auch wenn sonst alles belegt ist.
     const cur0 = await expireReservations(env, await env.DB.prepare('SELECT * FROM parties WHERE id = ?1').bind(g[1]).first());
     // Frei gewordene Plätze gehen zuerst an die Warteliste.
@@ -259,7 +290,7 @@ async function route(req, env, ctx, url) {
     if (mine && mine.res && !mine.out) {
       await env.DB.prepare(`UPDATE parties SET attendees = json_set(attendees, '$.' || ?1, json(?2)) WHERE id = ?3`).bind('d' + did, JSON.stringify({ name: mine.name || name, at: new Date().toISOString(), did }), g[1]).run();
       if (discordOn(env)) bg(ctx, syncParty(env, g[1]));
-      return json({ ok: true, key: 'd' + did, confirmed: true });
+      return json({ ok: true, key: pk, confirmed: true });
     }
     const r = await env.DB.prepare(`UPDATE parties SET attendees = json_set(attendees, '$.' || ?1, json(?2))
       WHERE id = ?3 AND date >= ?4 AND (SELECT count(*) FROM json_each(parties.attendees) WHERE coalesce(json_extract(value, '$.out'), 0) = 0) + 1 < seats`)
@@ -272,7 +303,8 @@ async function route(req, env, ctx, url) {
   if ((g = path.match(/^\/parties\/([\w-]+)\/wait$/)) && m === 'POST') {
     // Warteliste: nur, wenn die Runde voll ist. Es gelten dieselben Regeln wie beim Mitspielen.
     if (!(await allow(env, 'join:' + ip, 30, 600))) return fail(429, 'rate_limited');
-    const b = await body(req), key = str(b.key, 32), name = str(b.name, 40);
+    const b = await body(req), key = str(b.key, 32);
+    let name = str(b.name, 40);
     if (!KEY_RE.test(key) || !name) return fail(400, 'invalid');
     await ensureCols(env);
     const prow = await env.DB.prepare('SELECT date, event_id FROM parties WHERE id = ?1').bind(g[1]).first();
@@ -283,8 +315,8 @@ async function route(req, env, ctx, url) {
       const u = await checkMember(req, env, ip);
       if (u.err === 'rate_limited') return fail(429, u.err);
       if (u.err || !canJoin(rule, prow, u.member.roles)) return fail(403, u.err ? 'join_login' : 'join_members_only');
-      did = u.member.discord_id;
-    } else if (req.headers.get('x-session') || req.headers.get('x-member-code')) { const u = await checkMember(req, env, ip); if (!u.err) did = u.member.discord_id; }
+      did = u.member.discord_id; name = u.member.name;
+    } else if (req.headers.get('x-session') || req.headers.get('x-member-code')) { const u = await checkMember(req, env, ip); if (!u.err) { did = u.member.discord_id; name = u.member.name; } }
     const res = await addWait(env, g[1], { k: key, name, did });
     if (res.err === 'gone') return fail(409, 'full_or_gone');
     if (res.err === 'not_full') return fail(409, 'not_full');
@@ -306,9 +338,16 @@ async function route(req, env, ctx, url) {
     return json({ ok: true });
   }
   if ((g = path.match(/^\/parties\/([\w-]+)\/leave$/)) && m === 'POST') {
-    const b = await body(req), key = str(b.key, 32);
+    const b = await body(req);
+    let key = str(b.key, 32);
     if (!KEY_RE.test(key)) return fail(400, 'invalid');
     await ensureCols(env);
+    // Öffentlicher Schlüssel einer anonymen Person: nur die Person selbst (angemeldet) kann damit austragen.
+    if (isAnonKey(key)) {
+      const u = await checkMember(req, env, ip);
+      if (u.err || (await anonKey(env, u.member.discord_id)) !== key) return fail(403, 'forbidden');
+      key = 'd' + u.member.discord_id;
+    }
     // Auf der Warteliste? Dann nur von der Liste nehmen. Sonst Platz frei machen; die Warteliste rückt nach.
     if (!(await removeWait(env, g[1], key, null))) {
       await env.DB.prepare("UPDATE parties SET attendees = json_set(attendees, '$.' || ?1 || '.out', 1) WHERE id = ?2 AND json_type(attendees, '$.' || ?1) IS NOT NULL").bind(key, g[1]).run();
@@ -330,7 +369,7 @@ async function route(req, env, ctx, url) {
     if (!isDate(date) || !(seats >= 2 && seats <= 30) || (time && !/^\d{2}:\d{2}$/.test(time))) return fail(400, 'invalid');
     if (seats < taken) return fail(400, 'seats_taken');
     const minP = int(b.minPlayers); if (minP != null && !(minP >= 2 && minP <= seats)) return fail(400, 'bad_min');
-    const note = str(b.note, NOTE_MAX);
+    const note = hideReal(str(b.note, NOTE_MAX), who.member);
     // Eigene Runde ohne Mitgliederrolle: ein neues Datum muss ein Stammtisch-Tag sein, die Vorstellung bleibt Pflicht.
     if (who.member && !row.event_id) {
       const rule = await getBooking(env);
