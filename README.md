@@ -2,7 +2,7 @@
 
 The board game collection of Nerd Nexus Nürnberg (N3) as its own website, with a Discord bot in the same backend. It runs entirely on **Cloudflare** (Worker + D1 database, the free plan is enough)
 
-Live: https://n3-spiele.nerdnexus.workers.dev (embedded on nerd-nexus.de)
+Live: https://n3-spiele.nerdnexus.workers.dev 
 
 > **Reusing this for another club, or handing it to another AI?** Read **[`docs/HANDOVER.md`](docs/HANDOVER.md)**. It covers the concept, architecture, full data model, step-by-step setup for a new club, what is N3-specific, hosting alternatives, running without Discord or BGG, and a go-live checklist.
 
