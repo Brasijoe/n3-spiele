@@ -6,6 +6,7 @@
 // - Jede Person in der Kampagne kann für eine Sitzung einen anderen Termin vorschlagen. Stimmen alle zu (oder übernimmt der Ersteller),
 //   wird die Sitzung verschoben. Die übrigen Sitzungen bleiben, wo sie sind.
 // - Mitmachen: Mitglieder immer; ohne Mitgliederrolle nur, wenn alle kommenden Sitzungen an Stammtisch-Tagen liegen (wie bei Runden).
+import { anonNames } from './anon.js';
 import { discord, campaignChannel, fmtDate, wdName, who, say, reply, berlinToday, parseDate } from './discord.js';
 import { getBooking, isMember, addDays } from './booking.js';
 
@@ -926,9 +927,9 @@ export async function campaignButton(i, env, ctx) {
     if (!ids.length) return reply({ type: 7, data: menu(c, res, refNote || 'Niemand Neues ausgewählt (wer schon dabei ist oder ein Bot ist, wird übersprungen).') });
     const inv = invOf(c), newRes = ids.filter((x) => !inv.some((y) => y.id === x && y.res)).length;
     if (res && newRes > free(c)) return reply({ type: 7, data: menu(c, res, `Nur noch ${free(c)} Platz/Plätze frei. Wähle weniger Personen oder lade ohne Reservierung ein.`) });
-    const at = new Date().toISOString(), list = [];
+    const at = new Date().toISOString(), list = [], anon = await anonNames(env, ids);
     for (const x of ids) {
-      const u = users[x] || {}, mb = members[x] || {}, name = str(mb.nick || u.global_name || u.username || '', 40);
+      const u = users[x] || {}, mb = members[x] || {}, name = str(anon.get(x) || mb.nick || u.global_name || u.username || '', 40);
       const old = inv.find((y) => y.id === x), e = old || { id: x, k: newId().slice(0, 10) };
       Object.assign(e, { name: name || e.name || '', res: res ? 1 : old ? old.res : 0, by: w.name, at });
       if (!old) inv.push(e); list.push(e);

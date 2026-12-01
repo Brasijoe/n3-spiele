@@ -4,6 +4,7 @@
 import { ensureCols, normCode, codeHash, channelIds } from './discord.js';
 import { getBooking, isMember } from './booking.js';
 import { dropOwner } from './membergames.js';
+import { pubOf } from './anon.js';
 
 const enc = new TextEncoder();
 const hexOf = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
@@ -108,7 +109,10 @@ export async function currentUser(req, env, allow, ip) {
     if (!m) return { err: 'bad_code' };
   }
   const err = await memberOk(env, m);
-  return err ? { err } : { member: m };
+  if (err) return { err };
+  // Anonym: überall den Alias speichern und zeigen; den echten Namen gibt es nur für die Person selbst (/my, /auth/me).
+  m.realName = m.name; m.name = pubOf(m);
+  return { member: m };
 }
 
 const page = (env, url, msg, ok) => new Response(`<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anmeldung</title>
@@ -193,13 +197,13 @@ export async function authRoute(req, env, url, path, m, ip, allow) {
   if (path === '/auth/code' && m === 'POST') {
     const r = await currentUser(req, env, allow, ip);
     if (r.err) return fail(r.err === 'rate_limited' ? 429 : 403, r.err);
-    return json({ token: await newSession(env, r.member.discord_id, 'code'), name: r.member.name });
+    return json({ token: await newSession(env, r.member.discord_id, 'code'), name: r.member.realName });
   }
 
   if (path === '/auth/me' && m === 'GET') {
     const r = await currentUser(req, env, allow, ip);
     if (r.err) return fail(r.err === 'rate_limited' ? 429 : 401, r.err);
-    return json({ name: r.member.name, member: isMember(await getBooking(env), r.member.roles) });
+    return json({ name: r.member.realName, member: isMember(await getBooking(env), r.member.roles) });
   }
 
   if (path === '/auth/logout' && m === 'POST') {

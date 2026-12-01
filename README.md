@@ -57,6 +57,7 @@ src/index.js       Worker: API under /api/*, permissions, limits, cron jobs
 src/auth.js        "Mit Discord anmelden" (OAuth), sessions, access check via the bot
 src/discord.js     Discord bot (/party, /log, /code, /runden, buttons, modals), round message sync, DB migrations (ensureCols)
 src/booking.js     Stammtisch-day rule, member check, intro rule
+src/anon.js        "Anonym erscheinen": random fixed pseudonym, renaming stored entries, masking Discord IDs
 src/membergames.js member-owned games, BGG collection import, bring requests
 src/wanted.js     "Hat jemand …?" game requests in the bot channel
 src/votes.js      wish list votes for the next Stammtisch ("Wunschspiele")
@@ -142,6 +143,17 @@ Sessions last 180 days and are stored only as a hash (table `sessions`). Members
 OAuth setup (one time): Discord Developer Portal → the app → **OAuth2** → **Redirects**: add `https://n3-spiele.nerdnexus.workers.dev/api/auth/callback`; copy the **Client Secret** into the Cloudflare secret `DISCORD_CLIENT_SECRET`.
 
 Test: `node test/web-login.mjs` (see the top of the file).
+
+### Appearing anonymously ("Anonym erscheinen")
+
+Signed-in users can switch on "Anonym erscheinen" (footer button, or the link next to "Angemeldet als …"). Everyone else then sees a randomly drawn pseudonym such as "Grüner Kauz" instead of their Discord name, on the website and in the bot's posts. The user still sees their real name.
+
+- The pseudonym is drawn once (`members.alias`, unique index) and never changes, even after switching the option off and on. `members.anon = 1` switches it on.
+- Names are stored as they should be shown: while anonymous, every new entry (rounds, joins, waitlist, plays, game searches, votes, campaigns, bring requests, member-game owner) gets the pseudonym, from the web and from Discord buttons/commands. Switching on or off rewrites the user's existing entries (`renameEverywhere` in `src/anon.js`, also whole-word matches in play names, winner and notes) and refreshes upcoming Discord round posts.
+- The browser replaces the user's own pseudonym with their real name in everything it loads; when it sends text back (play names, winner, notes), the server turns the real name back into the pseudonym.
+- `GET /api/parties` does not expose an anonymous user's Discord ID: attendee keys `d<ID>` become a salted hash (`a…`, salt in `config.anon_salt`), and `/api/my` returns that key so the page still recognises its own entries. Only the signed-in user can leave a round with it.
+- Discord @mentions by the bot still show the user's Discord account; the dialog says so.
+- API: `POST /api/my/anon {on: true|false}` → `{anon, alias, key}`. Test: `node test/anon.mjs`.
 
 ## 7. Discord bot
 

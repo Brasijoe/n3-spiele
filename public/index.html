@@ -81,6 +81,8 @@ dialog.info::backdrop { background: rgba(0,0,0,.6); }
 dialog.info h3 { margin: 0 0 10px; font-size: 22px; color: var(--fg); }
 dialog.info p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; }
 dialog.info .acts { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; padding-top: 6px; }
+.anon-tg { display: flex; gap: 8px; align-items: center; font-size: 16px; margin: 6px 0 10px; cursor: pointer; }
+.anon-tg input { width: 18px; height: 18px; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text); }
 .field input, .field select { height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--fg); font-weight: 400; font-size: 15px; }
 .field input[type=range] { height: auto; padding: 0; border: 0; accent-color: #c67c00; }
@@ -947,7 +949,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
   <a class="bgglogo" target="_blank" rel="noopener" href="https://boardgamegeek.com"><img src="covers/logo.png" alt="Powered by BoardGameGeek"></a>
   <span data-t="footer"></span>
   <span class="foot-legal"><a href="https://nerd-nexus.de/impressum/" target="_blank" rel="noopener" data-t="impressum"></a> · <a href="https://nerd-nexus.de/datenschutz/" target="_blank" rel="noopener" data-t="privacy"></a></span>
-  <span class="foot-admin"><button type="button" class="btn btn-quiet" id="meLink" hidden></button> <button type="button" class="btn btn-quiet" id="admLink"></button></span>
+  <span class="foot-admin"><button type="button" class="btn btn-quiet" id="anonLink" hidden></button> <button type="button" class="btn btn-quiet" id="meLink" hidden></button> <button type="button" class="btn btn-quiet" id="admLink"></button></span>
   <form id="admForm" class="row" hidden style="width:100%">
     <label class="field"><span data-t="admPw"></span><input type="password" id="admPw" autocomplete="current-password"></label>
     <button type="submit" class="btn btn-primary" data-t="admIn"></button><span id="admMsg" class="err" role="alert"></span>
@@ -1166,6 +1168,14 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
   <div class="mg-list" id="mgMine" style="max-height:60vh;overflow:auto"></div>
   <div class="acts"><button type="button" class="btn btn-quiet" id="myClose" data-t="ciClose"></button></div>
 </dialog>
+<dialog class="info" id="anonDlg" aria-labelledby="anonT">
+  <h3 id="anonT" data-t="anonT"></h3>
+  <p class="meta" data-t="anonTxt"></p>
+  <label class="anon-tg"><input type="checkbox" id="anonOn"> <span data-t="anonLbl"></span></label>
+  <p class="meta" id="anonAs" hidden></p>
+  <p class="err" id="anonErr" hidden></p>
+  <div class="acts"><button type="button" class="btn btn-quiet" id="anonClose" data-t="ciClose"></button></div>
+</dialog>
 <dialog class="info" id="joinDlg" aria-labelledby="joinT">
   <h3 id="joinT" data-t="joinT"></h3>
   <p class="meta" data-t="joinTxt"></p>
@@ -1183,7 +1193,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 (async function () {
 const TXT = {
   de: { hlDots: 'Ansicht der Slideshow', shNever: 'Seit Nov. 26 noch nicht im Club gespielt', shSub: 'Diese Spiele stehen im Regal und wurden noch nie im Club gespielt. Jeden Monat holen wir zwei davon ins Rampenlicht – je besser die BGG-Wertung, desto größer die Chance.', shAll: 'Alle {n} ungespielten Spiele zeigen', shAll1: 'Das ungespielte Spiel zeigen', shTag: 'Spotlight im {m}', shDust: 'Seit {d} im Regal', shDone: 'Diesen Monat gespielt – eins weniger im Regal der Schande!', shFind: 'Mitspieler suchen', shAllDone: 'Jedes Spiel der Sammlung wurde schon mindestens einmal gespielt. Das Regal der Schande ist leer!', shCard: 'Shelf of Shame', rndBtn: 'Zufallsspiel', rndBtnT: 'Ein zufälliges Spiel aus den gefilterten Spielen würfeln', rndRolling: 'Es wird gewürfelt …', rndTitle: 'Der Würfel ist gefallen!', rndFrom: 'Gewürfelt aus {n} Spielen, die zu deinen Filtern passen.', rndFrom1: 'Nur ein Spiel passt zu deinen Filtern.', rndAgain: 'Nochmal würfeln', rndGo: 'Mitspieler suchen', rndClose: 'Schließen', rndEmptyT: 'Nichts zu würfeln', rndEmpty: 'Kein Spiel passt zu den aktiven Filtern. Setz ein paar Filter zurück und würfle dann noch einmal.', rndPicked: 'Gewürfelt: {n}',
-    dcLogin: 'Anmelden', dcLoginT: 'Mit Discord anmelden', joinT: 'Erst dem N3-Discord beitreten', joinTxt: 'Du bist noch nicht auf unserem Discord-Server. Tritt ihm über den Einladungslink bei und melde dich danach noch einmal an.', joinRetry: 'Erneut anmelden', joinBtn: 'Discord-Server beitreten', tabWanted: 'Spiel suchen', whRound: 'Hab ich: Runde anlegen', whLater: 'Hab ich', whRoundT: 'Runde mit „{n}“ anlegen', whLaterT: '„{n}“: Hab ich', whInterestT: 'Mitspielen: {n}',
+    dcLogin: 'Anmelden', dcLoginT: 'Mit Discord anmelden', anonT: 'Anonym erscheinen', anonTxt: 'Andere sehen dann statt deines Discord-Namens einen zufällig ausgelosten Namen: auf der Webseite und in den Posts des Bots. Du selbst siehst weiter deinen echten Namen. Der Name bleibt immer derselbe und gehört nur dir. Wo der Bot dich in Discord direkt erwähnt (@), zeigt Discord weiter dein Konto.', anonLbl: 'Anonym erscheinen', anonAs: 'Andere sehen dich als „{n}“.', anonLink: 'Anonym erscheinen', anonLinkOn: 'Anonym: {n}', anonOpen: 'Anonym erscheinen …', joinT: 'Erst dem N3-Discord beitreten', joinTxt: 'Du bist noch nicht auf unserem Discord-Server. Tritt ihm über den Einladungslink bei und melde dich danach noch einmal an.', joinRetry: 'Erneut anmelden', joinBtn: 'Discord-Server beitreten', tabWanted: 'Spiel suchen', whRound: 'Hab ich: Runde anlegen', whLater: 'Hab ich', whRoundT: 'Runde mit „{n}“ anlegen', whLaterT: '„{n}“: Hab ich', whInterestT: 'Mitspielen: {n}',
     whRoundTxt: 'Die Runde wird sofort angelegt und im Discord-Kanal #mitspieler-gesucht angekündigt. {r} und alle, die auch mitspielen wollen, sind schon eingetragen (soweit Platz ist).', whLaterTxt: 'Wir sagen {r} im Discord-Kanal #spiele-gesucht Bescheid, dass du das Spiel hast. Den Termin macht ihr dann direkt miteinander aus.',
     whInterestTxt: 'Wir setzen dich auf die Liste. Legt jemand eine Runde an, bist du gleich dabei (soweit Platz ist).', whLogin: 'Antworten geht auf der Webseite nur mit Discord-Anmeldung.', whSendRound: 'Runde anlegen', whSendLater: 'Bescheid geben', whSendInterest: 'Ich will auch mitspielen',
     whDone: 'Danke! {r} bekommt im Discord-Kanal #spiele-gesucht Bescheid.', whRoundDone: 'Runde angelegt ✓ Sie steht unter „Mitspieler finden“.', whErrReq: '{r} hat keine Mitgliederrolle und kann nur an Stammtisch-Tagen mitspielen ({x}).', whErrGone: 'Zu spät: jemand anderes hat schon geantwortet.', wtSeeDc: 'In Discord ansehen',
@@ -1287,7 +1297,7 @@ const TXT = {
     admOwnDir: 'Besitzer-Verzeichnis (volle Namen)', admOwnDirNote: 'Eine Zeile pro Person: Kurzname = vollständiger Name. Nur für Admins sichtbar; der volle Name erscheint als Vorschlag, beim Überfahren und im Excel-Export (Leihgeber/Spender).', admOwnDirSave: 'Verzeichnis speichern', admOwnDirOk: 'Gespeichert ({n} Namen).', admLang: 'Sprache, Besitzer und Inventurdaten', admLangNote: 'Sprache unserer Ausgabe, Sprachabhängigkeit, Besitzer und seit wann das Spiel dabei ist. Jede Änderung wird sofort gespeichert. Ohne Sprache erscheint ein Spiel im Sprachfilter nur, wenn es (fast) sprachneutral ist. Die Sprachabhängigkeit kommt von BGG und lässt sich hier überschreiben.', admLangQ: 'Spiel suchen', admLangOnlyEmpty: 'Nur Spiele ohne Sprache', admLangErr: 'Speichern hat nicht geklappt.', admLangOk: 'Gespeichert: {n}',
     owner: 'Besitzer', ownerUnknown: '?', addedOn: 'Dabei seit', inv: 'Inventarnummer', zLabel: 'Zustand', zNames: ['Neu', 'Sehr gut', 'Gut', 'Beschädigt', 'Reparaturbedürftig', 'Unbrauchbar'], ldLabel: 'Sprachabhängigkeit', ldNames: ['sprachneutral (kein Text)', 'fast sprachneutral (wenig Text)', 'mittel viel Text', 'viel Text', 'ohne die Sprache unspielbar'], ldUnknown: 'unbekannt', ldBgg: 'BGG: {v}', ldShort: ['neutral', 'fast neutral', 'mittel', 'viel Text', 'unspielbar'], colGame: 'Spiel', lgSortBy: 'Nach {c} sortieren', colLd: 'Sprachabh.', colInv: 'Inv.-Nr.', infoMore: 'Details', admExport: 'Als Excel exportieren', admExportNote: 'Alle Spiele mit den Spalten der Inventurliste, dazu Besitzer, Datum, Sprache und BGG-Daten.' },
   en: { hlDots: 'Slideshow view', shNever: "Not played at the club since Nov '26", shSub: 'These games sit on the shelf and have never been played at the club. Every month we put two of them in the spotlight – the better the BGG rating, the bigger the chance.', shAll: 'Show all {n} unplayed games', shAll1: 'Show the unplayed game', shTag: 'Spotlight for {m}', shDust: 'On the shelf since {d}', shDone: 'Played this month – one less on the shelf of shame!', shFind: 'Find players', shAllDone: 'Every game in the collection has been played at least once. The shelf of shame is empty!', shCard: 'Shelf of Shame', rndBtn: 'Random game', rndBtnT: 'Roll a random game from the filtered games', rndRolling: 'Rolling the dice …', rndTitle: 'The die is cast!', rndFrom: 'Rolled from {n} games that match your filters.', rndFrom1: 'Only one game matches your filters.', rndAgain: 'Roll again', rndGo: 'Find players', rndClose: 'Close', rndEmptyT: 'Nothing to roll', rndEmpty: 'No game matches the active filters. Reset a few filters, then roll again.', rndPicked: 'Rolled: {n}',
-    dcLogin: 'Sign in', dcLoginT: 'Sign in with Discord', joinT: 'Join the N3 Discord first', joinTxt: 'You are not on our Discord server yet. Join it with the invite link, then sign in again.', joinRetry: 'Sign in again', joinBtn: 'Join the Discord server', tabWanted: 'Look for a game', whRound: 'I have it: set up a game', whLater: 'I have it', whRoundT: 'Set up a game of “{n}”', whLaterT: '“{n}”: I have it', whInterestT: 'Join: {n}',
+    dcLogin: 'Sign in', dcLoginT: 'Sign in with Discord', anonT: 'Appear anonymously', anonTxt: 'Others then see a randomly drawn name instead of your Discord name: on the website and in the bot’s posts. You still see your real name. The name always stays the same and is yours alone. Where the bot mentions you directly in Discord (@), Discord still shows your account.', anonLbl: 'Appear anonymously', anonAs: 'Others see you as “{n}”.', anonLink: 'Appear anonymously', anonLinkOn: 'Anonymous: {n}', anonOpen: 'Appear anonymously …', joinT: 'Join the N3 Discord first', joinTxt: 'You are not on our Discord server yet. Join it with the invite link, then sign in again.', joinRetry: 'Sign in again', joinBtn: 'Join the Discord server', tabWanted: 'Look for a game', whRound: 'I have it: set up a game', whLater: 'I have it', whRoundT: 'Set up a game of “{n}”', whLaterT: '“{n}”: I have it', whInterestT: 'Join: {n}',
     whRoundTxt: 'The game is created right away and announced in the Discord channel #mitspieler-gesucht. {r} and everyone who wants to play too are already signed up (as far as seats allow).', whLaterTxt: 'We tell {r} in the Discord channel #spiele-gesucht that you have the game. You then arrange a date directly with each other.',
     whInterestTxt: 'We put you on the list. When someone sets up a game, you are in right away (as far as seats allow).', whLogin: 'Answering on the website requires signing in with Discord.', whSendRound: 'Set up game', whSendLater: 'Let them know', whSendInterest: 'I want to play too',
     whDone: 'Thanks! {r} will be notified in the Discord channel #spiele-gesucht.', whRoundDone: 'Game created ✓ You will find it under “Find players”.', whErrReq: '{r} has no member role and can only play on regular club nights ({x}).', whErrGone: 'Too late: someone else has already answered.', wtSeeDc: 'View in Discord',
@@ -2682,9 +2692,9 @@ const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 const todayIso = () => isoDay(new Date());
 // Reservierte Plätze (Runde aus „Hat jemand …?“) zählen mit, bis sie bestätigt, abgesagt oder abgelaufen sind.
 const resLive = (a) => !!(a && a.res && !a.out && !(a.until && a.until < new Date().toISOString()));
-const myRes = (p) => !!(me && me.id && resLive((p.attendees || {})['d' + me.id]));
+const myRes = (p) => !!(me && me.key && resLive((p.attendees || {})[me.key]));
 // Warteliste: eigener Platz (1-basiert, 0 = nicht drauf). Schlüssel aus diesem Browser oder 'd<Discord-ID>' (über Discord eingetragen).
-const myWaitPos = (p, my) => { const wl = p.waitlist || []; return wl.findIndex((e) => (my && my.wait && e.k === my.wait) || (me && me.id && e.k === 'd' + me.id)) + 1; };
+const myWaitPos = (p, my) => { const wl = p.waitlist || []; return wl.findIndex((e) => (my && my.wait && e.k === my.wait) || (me && me.key && e.k === me.key)) + 1; };
 // Nachgerückt? Dann gilt der Wartelisten-Schlüssel als Zusage (Absagen funktioniert damit).
 function adoptWaitKeys() {
   const m = mine(); let ch = false;
@@ -2818,7 +2828,7 @@ $('viewParties').addEventListener('click', async (e) => {
   if ((b = e.target.closest('[data-pwait]'))) { joinOpen = b.dataset.pwait; joinWait = true; renderParties(); const i = joinInput(); if (i) { try { i.value = (me && me.name) || localStorage.getItem('n3-name') || ''; } catch (x) {} i.focus(); } return; }
   if ((b = e.target.closest('[data-pwleave]'))) {
     const id = b.dataset.pwleave, m = mine(), my = m[id], x = parties.find((y) => y.id === id); if (!x) return;
-    const k = my && my.wait && (x.p.waitlist || []).some((w) => w.k === my.wait) ? my.wait : me && me.id ? 'd' + me.id : null; if (!k) return;
+    const k = my && my.wait && (x.p.waitlist || []).some((w) => w.k === my.wait) ? my.wait : me && me.key ? me.key : null; if (!k) return;
     b.disabled = true; try { await api('POST', '/parties/' + id + '/leave', { key: k }); if (my) delete my.wait; setMine(m); } catch (y) {} refreshAll(); return;
   }
   if ((b = e.target.closest('[data-pjoin]'))) { joinOpen = b.dataset.pjoin; joinWait = false; renderParties(); const i = joinInput(); if (i) { try { i.value = localStorage.getItem('n3-name') || ''; } catch (x) {} i.focus(); } return; }
@@ -3899,7 +3909,13 @@ async function api(method, path, body, extra) {
   const res = await fetch('/api' + path, { method, headers: hd, body: body === undefined ? undefined : JSON.stringify(body) });
   let data = null; try { data = await res.json(); } catch (e) {}
   if (!res.ok) throw Object.assign(new Error((data && data.error) || 'http_' + res.status), { status: res.status, code: data && data.error, data });
-  return data;
+  return method === 'GET' && path !== '/my' ? ownName(data) : data;
+}
+// Anonym: Andere sehen den Alias, man selbst überall den eigenen echten Namen (der Server schreibt ihn beim Speichern wieder um).
+function ownName(d) {
+  if (typeof me === 'undefined' || !me || !me.anon || !me.alias || !me.name || me.alias === me.name) return d;
+  const fix = (v) => (typeof v === 'string' ? (v.indexOf(me.alias) < 0 ? v : v.split(me.alias).join(me.name)) : Array.isArray(v) ? v.map(fix) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v);
+  return fix(d);
 }
 const watchers = [];
 function watch(path, onData, onErr, ms) {
@@ -3915,14 +3931,15 @@ function isMine(kind, id) { return !!(myIds && myIds[kind] && myIds[kind].has(id
 function setSession(tok) { sess = tok || ''; lsSet('n3-session', sess); if (!sess) { me = null; myIds = null; } }
 async function loadMy() {
   if (!sess) { renderAuth(); return; }
-  try { const r = await api('GET', '/my'); me = { id: r.id || null, name: r.name, member: r.member !== false, bggUser: r.bggUser || '', bggSynced: !!r.bggSynced }; myIds = { plays: new Set(r.plays), parties: new Set(r.parties), memberGames: new Set(r.memberGames || []), wanted: new Set(r.wanted || []), wantedJoined: new Set(r.wantedJoined || []), votes: new Set(r.votes || []), locked: new Set(r.votesLocked || []) }; }
+  try { const r = await api('GET', '/my'); const was = me && me.anon; me = { id: r.id || null, key: r.key || (r.id ? 'd' + r.id : null), name: r.name, alias: r.alias || '', anon: !!r.anon, member: r.member !== false, bggUser: r.bggUser || '', bggSynced: !!r.bggSynced }; if (me.anon && !was) watchers.forEach((w) => w.run()); myIds = { plays: new Set(r.plays), parties: new Set(r.parties), memberGames: new Set(r.memberGames || []), wanted: new Set(r.wanted || []), wantedJoined: new Set(r.wantedJoined || []), votes: new Set(r.votes || []), locked: new Set(r.votesLocked || []) }; }
   catch (e) { if (e && (e.status === 401 || e.status === 403)) { setSession(''); loginFailed(e.code); } }
   renderAuth(); renderPlays(); renderParties(); renderMg(); renderGrid(); renderWanted(); renderVotes();
 }
 function loginErr(c) { const t = T(); return c === 'not_member' ? t.errNotMember : c === 'no_role' ? t.errNoRole : c === 'no_channel' ? t.errNoChannel : c === 'bad_session' ? t.errSession : c ? t.errSave + ' (' + c + ')' : ''; }
 function authHtml(qr) {
   const t = T();
-  if (me) return '<span>' + esc(fill(t.loggedAs, { n: me.name })) + '</span><button type="button" class="linkbtn" data-logout>' + esc(t.logout) + '</button>';
+  if (me) return '<span>' + esc(fill(t.loggedAs, { n: me.name })) + '</span><button type="button" class="linkbtn" data-logout>' + esc(t.logout) + '</button>' +
+    '<button type="button" class="linkbtn" data-anon>' + esc(me.anon && me.alias ? fill(t.anonLinkOn, { n: me.alias }) : t.anonOpen) + '</button>';
   return '<button type="button" class="btn btn-discord" data-login>' + DC_ICON + esc(t.loginDiscord) + '</button>' +
     '<button type="button" class="info-btn" data-codeinfo aria-label="Info">i</button>' +
     (loginTimer ? '<span class="note">' + esc(t.loginWait) + '</span>' : '') + (authMsg ? '<span class="err">' + esc(authMsg) + '</span>' : '') +
@@ -3965,6 +3982,8 @@ function renderAuth() {
   const edit = typeof pEditId !== 'undefined' && !!pEditId, ev = typeof evMode !== 'undefined' && evMode;
   $('pAuth').hidden = edit || ev; $('pCodeWrap').hidden = edit || ev || !!me;
   $('meLink').hidden = !me; if (me) $('meLink').textContent = fill(T().logoutN, { n: me.name });
+  $('anonLink').hidden = !me; if (me) $('anonLink').textContent = me.anon && me.alias ? fill(T().anonLinkOn, { n: me.alias }) : T().anonLink;
+  if ($('anonDlg').open) renderAnon();
   $('mgAuth').hidden = !!me; $('brAuth').hidden = !!me; $('bgAuth').hidden = !!me; if (typeof renderMgConsent === 'function') renderMgConsent();
   if (typeof applyEvDates === 'function' && !$('pModal').hidden) applyEvDates();
   if (typeof renderPtHow === 'function') renderPtHow();
@@ -4003,6 +4022,27 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-logout]')) { e.preventDefault(); logout(); }
 });
 $('meLink').onclick = logout;
+
+/* Anonym erscheinen: zufälliger, fester Name für alle anderen (siehe src/anon.js) */
+function renderAnon() {
+  const t = T(); $('anonOn').checked = !!(me && me.anon); $('anonOn').disabled = !me;
+  $('anonAs').hidden = !(me && me.anon && me.alias); if (me && me.alias) $('anonAs').textContent = fill(t.anonAs, { n: me.alias });
+}
+function openAnon() { if (!me) return; $('anonErr').hidden = true; renderAnon(); $('anonDlg').showModal(); }
+$('anonLink').onclick = openAnon;
+$('anonClose').onclick = () => $('anonDlg').close();
+$('anonDlg').addEventListener('click', (e) => { if (e.target === $('anonDlg')) $('anonDlg').close(); });
+document.addEventListener('click', (e) => { if (e.target.closest('[data-anon]')) { e.preventDefault(); openAnon(); } });
+$('anonOn').onchange = async () => {
+  const on = $('anonOn').checked; $('anonOn').disabled = true; $('anonErr').hidden = true;
+  try {
+    const r = await api('POST', '/my/anon', { on });
+    // Erst den neuen Stand übernehmen, dann alle Listen neu laden (ownName braucht ihn).
+    me.anon = !!r.anon; me.alias = r.alias || me.alias; me.key = r.key || me.key;
+    watchers.forEach((w) => w.run()); await loadMy();
+  } catch (x) { $('anonErr').textContent = loginErr(x && x.code); $('anonErr').hidden = false; }
+  renderAnon();
+};
 
 /* Eigene Partie bearbeiten oder löschen */
 let peId = null, peSure = false;
