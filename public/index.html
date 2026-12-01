@@ -273,6 +273,14 @@ dialog.info form.mg { display: flex; flex-direction: column; gap: 12px; }
 .gres li[aria-selected="true"], .gres li:hover { background: var(--surface-2); }
 .gres .yr { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .gres .inc { font-size: 12px; color: var(--muted); }
+.fround { border: 2px solid var(--club); border-radius: 8px; padding: 10px 12px; background: var(--surface-2); font-size: 14px; color: var(--fg); display: grid; gap: 8px; }
+.fround[data-state="done"] { border-width: 1px; border-color: var(--line); }
+.fround.attn { animation: froundPulse .9s ease 2; }
+@keyframes froundPulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--club) 35%, transparent); } }
+.fround strong { font-size: 15px; }
+.fround .fr-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.fround .fr-same { font-size: 12px; font-weight: 700; color: var(--club); }
+.fround .btn { min-height: 40px; }
 .gsel { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: var(--surface-2); border-radius: 8px; padding: 10px 12px; }
 .gsel strong { color: var(--fg); }
 /* Statistik */
@@ -967,6 +975,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
       </div>
     </div>
     <label class="field"><span data-t="date"></span><input type="date" id="fDate" required></label>
+    <div class="fround" id="fRound" role="group" aria-live="polite" hidden></div>
     <label class="field"><span data-t="nPlayers"></span><input type="number" id="fPlayers" min="1" max="30" required></label>
     <label class="field"><span data-t="dur"></span><input type="number" id="fDur" min="1" max="1440" step="1" inputmode="numeric"></label>
     <label style="display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;color:var(--fg)"><input type="checkbox" id="fFirst" style="width:20px;height:20px;accent-color:#c67c00"><span data-t="first"></span></label>
@@ -1272,7 +1281,7 @@ const TXT = {
     ptBringNote: '{o} bringt das Spiel mit (auf Wunsch von {r}).', ptErrFull: 'Die Runde ist leider schon voll.', ptCreated: 'Runde angelegt.', ptNoteAuto: 'Runde: {n}', ptToday: 'Heute', ptTomorrow: 'Morgen', ptHostTag: 'organisiert', tabCollection: 'Sammlung', tabStats: 'Statistik', logGuest: 'Gastspiel eintragen', guestCta: 'Jemand hat ein eigenes Spiel mitgebracht? Tragt die Partie als Gastspiel ein.',
     guestTag: 'Gastspiel', clubTag: 'Sammlung', bggSearch: 'Spiel auf BoardGameGeek suchen', bggPh: 'Name eingeben, z. B. Cascadia', change: 'Ändern',
     gHintIdx: 'Suche im BGG-Katalog ({n} Spiele, Stand {d}). Auswahl mit Pfeiltasten und Enter.', gHintNoIdx: 'Der BGG-Katalog ist noch nicht geladen. Du kannst den Namen trotzdem eintragen.',
-    gNone: 'Kein Treffer.', gUseName: '„{q}“ ohne BGG-Eintrag verwenden', gInColl: 'auch in der Sammlung', gNoBgg: 'ohne BGG-Eintrag', errPick: 'Bitte zuerst ein Spiel auswählen.',
+    gNone: 'Kein Treffer.', gUseName: '„{q}“ ohne BGG-Eintrag verwenden', gInColl: 'auch in der Sammlung', gNoBgg: 'ohne BGG-Eintrag', errPick: 'Bitte zuerst ein Spiel auswählen.', lrAsk: 'An diesem Tag war eine Runde geplant. War deine Partie diese Runde?', lrAskN: 'An diesem Tag waren Runden geplant. War deine Partie eine davon?', lrWhy: 'Dann wird sie über die Runde eingetragen und die Runde gilt als gespielt.', lrYes: 'Ja, diese Runde', lrNo: 'Nein, spontan gespielt', lrSame: 'gleiches Spiel', lrOn: 'Wird über die Runde „{g}“ eingetragen.', lrOff: 'Wird als „Spontan gespielt“ eingetragen.', lrUndo: 'Ändern', errRound: 'Bitte zuerst beantworten: War deine Partie die geplante Runde?',
     stPeriod: 'Zeitraum', stSource: 'Spiele', stPeriods: ['Gesamt', 'Dieses Jahr', 'Letzte 90 Tage'], stSources: ['Alle', 'Aus der Sammlung', 'Gastspiele'],
     stPlays: 'Partien', stGames: 'verschiedene Spiele', stNights: 'Spieltage', stGuestShare: 'davon Gastspiele', stAvgP: 'Spieler pro Partie (Ø)', stAvgW: 'Komplexität pro Partie (Ø, BGG 1–5)', stWeight: 'Komplexität {w}', stWeightTip: 'BGG-Komplexität {w} von 5 ({l})',
     stRank: 'Meistgespielt', stMonths: 'Partien pro Monat', stAsTable: 'Als Tabelle anzeigen', stMonth: 'Monat', stTotal: 'Gesamt', stLast: 'zuletzt {d}',
@@ -1376,7 +1385,7 @@ const TXT = {
     ptBringNote: '{o} is bringing the game (requested by {r}).', ptErrFull: 'Sorry, this game is already full.', ptCreated: 'Game created.', ptNoteAuto: 'Players: {n}', ptToday: 'Today', ptTomorrow: 'Tomorrow', ptHostTag: 'host', tabCollection: 'Collection', tabStats: 'Statistics', logGuest: 'Log a guest game', guestCta: 'Someone brought their own game? Log the play as a guest game.',
     guestTag: 'Guest game', clubTag: 'Collection', bggSearch: 'Search BoardGameGeek', bggPh: 'Type a name, e.g. Cascadia', change: 'Change',
     gHintIdx: 'Searching the BGG catalog ({n} games, as of {d}). Use arrow keys and Enter to pick.', gHintNoIdx: 'The BGG catalog isn’t loaded yet. You can still enter the name.',
-    gNone: 'No match.', gUseName: 'Use “{q}” without a BGG entry', gInColl: 'also in our collection', gNoBgg: 'no BGG entry', errPick: 'Please pick a game first.',
+    gNone: 'No match.', gUseName: 'Use “{q}” without a BGG entry', gInColl: 'also in our collection', gNoBgg: 'no BGG entry', errPick: 'Please pick a game first.', lrAsk: 'A round was planned for this day. Was your game that round?', lrAskN: 'Rounds were planned for this day. Was your game one of them?', lrWhy: 'Then it is logged through the round and the round counts as played.', lrYes: 'Yes, this round', lrNo: 'No, played spontaneously', lrSame: 'same game', lrOn: 'Will be logged through the round “{g}”.', lrOff: 'Will be logged as “Played spontaneously”.', lrUndo: 'Change', errRound: 'Please answer first: was your game the planned round?',
     stPeriod: 'Period', stSource: 'Games', stPeriods: ['All time', 'This year', 'Last 90 days'], stSources: ['All', 'From the collection', 'Guest games'],
     stPlays: 'plays', stGames: 'different games', stNights: 'game days', stGuestShare: 'guest games', stAvgP: 'players per play (avg.)', stAvgW: 'complexity per play (avg., BGG 1–5)', stWeight: 'Complexity {w}', stWeightTip: 'BGG complexity {w} of 5 ({l})',
     stRank: 'Most played', stMonths: 'Plays per month', stAsTable: 'Show as table', stMonth: 'Month', stTotal: 'Total', stLast: 'last {d}',
@@ -1603,10 +1612,10 @@ Object.assign(TXT.en, { subCamps: 'Campaigns', cpTitle: 'Find campaign players',
   cpErr: { members_only: 'Campaigns are for members only (with the member role on our Discord), both to start and to join.', closed: 'This campaign is not looking for players right now.', full: 'Sorry, all seats are taken.', ended: 'This campaign is over.', past: 'The start date is in the past.', invalid: 'Please check all fields.', seats_taken: 'That many players are already in; you can’t reduce the seats further.', bad_date: 'Please pick a date from today on.', bad_time: 'Please enter a time.', same: 'That is already the current date.', past_session: 'This session is already over.', not_in: 'Only campaign players can do that.', started: 'The campaign has started already; the date can’t be open any more.', no_prop: 'That suggestion is already settled.', not_past: 'This session is still in the future.', logged: 'This session is already logged as played.', forbidden: 'Only the campaign organiser or an admin can do that.' } });
 Object.assign(TXT.de, { cpSkip: 'Nicht gespielt', cpSkipQ: 'Wirklich nicht gespielt?', cpSkipTip: 'Die Sitzung zählt dann nicht und verschwindet aus der Liste; am Ende kommt ein Termin dazu.' });
 Object.assign(TXT.en, { cpSkip: 'Did not play', cpSkipQ: 'Really not played?', cpSkipTip: 'The session then doesn’t count and disappears from the list; one date is added at the end.' });
-Object.assign(TXT.de, { ptCamp: 'Kampagnenrunden', cpRoundTag: 'Kampagne · Sitzung {n} von ca. {m}', cpPastTag: 'Kampagne · {n} gespielt', ptNoRound: 'Ohne Runde eingetragen', ptLoggedBy: 'Eingetragen von {n}', cpPlayedDates: 'Gespielte Termine', cpGo: 'Zur Kampagne', cpEndH: 'Vergangene Kampagnen',
+Object.assign(TXT.de, { ptCamp: 'Kampagnenrunden', cpRoundTag: 'Kampagne · Sitzung {n} von ca. {m}', cpPastTag: 'Kampagne · {n} gespielt', ptNoRound: 'Spontan gespielt', ptLoggedBy: 'Eingetragen von {n}', cpPlayedDates: 'Gespielte Termine', cpGo: 'Zur Kampagne', cpEndH: 'Vergangene Kampagnen',
   cpEndQ: 'Wie ist die Kampagne ausgegangen?', cpEndDoneBtn: 'Zu Ende gespielt', cpEndAbortBtn: 'Abgebrochen', cpEndDone: 'Zu Ende gespielt · {d}', cpEndAbort: 'Abgebrochen · {d}', cpDone: 'Zu Ende gespielt', cpAborted: 'Abgebrochen',
   cpPurge: 'Löschen', cpStPlayed: 'Partien', cpStMin: 'Spielzeit gesamt', cpStMinV: '{h} Std. ({m} Min.)', cpStAvg: 'Ø pro Partie', cpStCancel: 'Ausgefallen', cpStLogged: 'Eingetragen', cpStPeriod: 'Zeitraum', cpStWins: 'Meiste Siege', cpStAtt: 'Dabei' });
-Object.assign(TXT.en, { ptCamp: 'Campaign sessions', cpRoundTag: 'Campaign · session {n} of about {m}', cpPastTag: 'Campaign · {n} played', ptNoRound: 'Logged without a round', ptLoggedBy: 'Logged by {n}', cpPlayedDates: 'Played sessions', cpGo: 'Open campaign', cpEndH: 'Past campaigns',
+Object.assign(TXT.en, { ptCamp: 'Campaign sessions', cpRoundTag: 'Campaign · session {n} of about {m}', cpPastTag: 'Campaign · {n} played', ptNoRound: 'Played spontaneously', ptLoggedBy: 'Logged by {n}', cpPlayedDates: 'Played sessions', cpGo: 'Open campaign', cpEndH: 'Past campaigns',
   cpEndQ: 'How did the campaign end?', cpEndDoneBtn: 'Played to the end', cpEndAbortBtn: 'Abandoned', cpEndDone: 'Played to the end · {d}', cpEndAbort: 'Abandoned · {d}', cpDone: 'Completed', cpAborted: 'Abandoned',
   cpPurge: 'Delete', cpStPlayed: 'Sessions', cpStMin: 'Total play time', cpStMinV: '{h} h ({m} min)', cpStAvg: 'Avg per session', cpStCancel: 'Cancelled', cpStLogged: 'Logged', cpStPeriod: 'Period', cpStWins: 'Most wins', cpStAtt: 'Attendance' });
 const T = () => TXT[S.lang];
@@ -2295,13 +2304,81 @@ function openLog(g) {
   const guest = g === GUEST_PENDING || !!g.guest;
   $('gPick').hidden = !guest; $('logGame').hidden = guest;
   if (guest) { $('gQ').value = ''; gResults = []; gActive = -1; renderPick(); } else $('logGame').textContent = name(g);
+  lrAns = null; lrPrev = null;
   const d = new Date(); $('fDate').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   $('fPlayers').value = Math.min(Math.max(4, g.p1), Math.min(g.p2, 30)); $('fWinner').value = ''; $('fNote').value = ''; $('fCode').value = showCode(savedCode()); $('fDur').value = ''; $('fFirst').checked = false;
   $('fMsg').textContent = ''; $('fMsg').className = ''; $('save').disabled = false;
   $('fBy').value = lsGet('n3-log-name'); renderAuth();
   $('modal').hidden = false; (guest ? $('gQ') : $('fDate')).focus();
+  setTimeout(renderLogRound, 0); // nach openLog setzen Runden-/Kampagnen-Knöpfe noch logParty
 }
-function closeLog() { $('modal').hidden = true; logGame = null; logParty = null; logNames = ''; }
+function closeLog() { $('modal').hidden = true; logGame = null; logParty = null; logNames = ''; lrAns = null; lrPrev = null; $('fRound').hidden = true; }
+
+// ---------- Partie ohne Runde, obwohl an dem Tag eine Runde geplant war ----------
+// Viele tragen ihre Partie über „Partie eintragen“ / QR-Code ein statt über die Runde. Dann fragt der Dialog nach,
+// ob es diese Runde war, und trägt sie auf Wunsch über die Runde ein (Spiel und Mitspieler der Runde werden übernommen).
+let lrAns = null, lrPrev = null; // lrAns: null = offen, 'no' = ohne Runde, sonst Runden-ID; lrPrev: Spiel/Namen vor dem Wechsel
+const lrNorm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const lrBase = (s) => lrNorm(s).split(/\s*(?::| [–—-] |\()/)[0].trim();
+function lrSame(p, g) {
+  if (!g || g === GUEST_PENDING) return false;
+  if (p.gameId != null && g.id != null && Number(p.gameId) === Number(g.id)) return true;
+  const x = lrNorm(p.game), y = lrNorm(g.nDe);
+  return !!x && !!y && (x === y || x === lrBase(y) || y === lrBase(x));
+}
+function lrCands() {
+  const d = $('fDate').value; if (!d) return [];
+  const g = logGame;
+  return parties.filter((x) => x.p && x.p.date === d && !x.p.playId).sort((a, b) => (lrSame(b.p, g) - lrSame(a.p, g)) || String(a.p.time || '').localeCompare(String(b.p.time || ''))).slice(0, 4);
+}
+function showLogGame() {
+  const g = logGame, guest = g === GUEST_PENDING || !!(g && g.guest);
+  $('gPick').hidden = !guest; $('logGame').hidden = guest;
+  if (guest) renderPick(); else if (g) $('logGame').textContent = name(g);
+}
+function renderLogRound() {
+  const box = $('fRound'); if (!box || $('modal').hidden) return;
+  const t = T();
+  // Über den Runden-/Kampagnenknopf geöffnet: keine Frage nötig.
+  if (logParty && !lrPrev) { box.hidden = true; return; }
+  if (lrPrev && logParty) {
+    const x = parties.find((y) => y.id === logParty);
+    box.dataset.state = 'done'; box.hidden = false;
+    box.innerHTML = '<div class="fr-row"><span>' + esc(fill(t.lrOn, { g: x ? partyName(x.p) : '?' })) + '</span><button type="button" class="linkbtn" data-lrundo>' + esc(t.lrUndo) + '</button></div>';
+    return;
+  }
+  const c = lrCands();
+  if (!c.length) { box.hidden = true; lrAns = null; return; }
+  if (lrAns === 'no') {
+    box.dataset.state = 'done'; box.hidden = false;
+    box.innerHTML = '<div class="fr-row"><span>' + esc(t.lrOff) + '</span><button type="button" class="linkbtn" data-lrundo>' + esc(t.lrUndo) + '</button></div>';
+    return;
+  }
+  box.dataset.state = 'ask'; box.hidden = false;
+  box.innerHTML = '<strong>' + esc(c.length > 1 ? t.lrAskN : t.lrAsk) + '</strong><span class="note">' + esc(t.lrWhy) + '</span>'
+    + c.map((x) => { const p = x.p, ppl = [p.host].concat(whoIn(p).map(([, a]) => a.name)).filter(Boolean);
+      return '<div class="fr-row"><span><b>' + esc(partyName(p)) + '</b>' + (p.time ? ' · ' + esc(p.time) : '') + (ppl.length ? ' · ' + esc(ppl.slice(0, 4).join(', ') + (ppl.length > 4 ? ' …' : '')) : '')
+        + (lrSame(p, logGame) ? ' <span class="fr-same">✓ ' + esc(t.lrSame) + '</span>' : '') + '</span>'
+        + '<button type="button" class="btn btn-primary" data-lryes="' + esc(x.id) + '">' + esc(t.lrYes) + '</button></div>'; }).join('')
+    + '<div class="fr-row"><span></span><button type="button" class="btn btn-quiet" data-lrno>' + esc(t.lrNo) + '</button></div>';
+}
+$('fRound').addEventListener('click', (e) => {
+  let b;
+  if ((b = e.target.closest('[data-lryes]'))) {
+    const x = parties.find((y) => y.id === b.dataset.lryes); if (!x) return; const p = x.p;
+    lrPrev = { game: logGame, names: logNames };
+    logGame = partyGame(p) || { guest: true, id: p.gameId || null, nDe: p.game, nEn: p.game, y: p.year || null, p1: 1, p2: 30 };
+    logParty = x.id; lrAns = x.id;
+    logNames = [p.host].concat(whoIn(p).map(([, a]) => a.name)).filter(Boolean).join(', ').slice(0, 300);
+    $('fMsg').textContent = ''; showLogGame(); renderLogRound(); return;
+  }
+  if (e.target.closest('[data-lrno]')) { lrAns = 'no'; $('fMsg').textContent = ''; renderLogRound(); return; }
+  if (e.target.closest('[data-lrundo]')) {
+    if (lrPrev) { logGame = lrPrev.game; logNames = lrPrev.names; logParty = null; lrPrev = null; showLogGame(); }
+    lrAns = null; renderLogRound();
+  }
+});
+$('fDate').addEventListener('change', () => { if (lrPrev) return; lrAns = null; renderLogRound(); });
 let logNames = '';
 const codeErr = (e) => { const t = T(), c = e && e.code;
   if (c === 'bad_session') { setSession(''); renderAuth(); return t.errSession; }
@@ -2320,6 +2397,7 @@ $('logForm').addEventListener('submit', async (e) => {
   const durRaw = $('fDur').value.trim(); const dur = durRaw ? Math.round(Number(durRaw)) : null;
   if (durRaw && !(dur >= 1 && dur <= 1440)) { msg.textContent = t.errDur; return; }
   if (!logGame || logGame === GUEST_PENDING) { msg.textContent = t.errPick; $('gQ').focus(); return; }
+  if (!logParty && lrAns == null && lrCands().length) { renderLogRound(); msg.textContent = t.errRound; const box = $('fRound'); box.classList.remove('attn'); void box.offsetWidth; box.classList.add('attn'); box.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   $('save').disabled = true; msg.className = 'ok'; msg.textContent = t.saving;
   try {
     if (!useKey) await ensureLogin(code);
@@ -2563,7 +2641,7 @@ function pickResult(i) {
   if (i < gResults.length) { const r = gResults[i]; logGame = r.inColl && byId[r.id] ? byId[r.id] : { guest: true, id: r.id, nDe: r.n, nEn: r.n, y: r.y, p1: 1, p2: 30 }; }
   else if (q) logGame = { guest: true, id: null, nDe: q.slice(0, 120), nEn: q.slice(0, 120), y: null, p1: 1, p2: 30 };
   else return;
-  $('fMsg').textContent = ''; renderPick(); $('fPlayers').focus();
+  $('fMsg').textContent = ''; renderPick(); if (!lrPrev) renderLogRound(); $('fPlayers').focus();
 }
 let gTimer = null, gRemote = 'idle', liveTimer = null, liveSeq = 0;
 async function searchRemote(q) { try { return await api('GET', '/bgg/search?q=' + encodeURIComponent(q)); } catch (e) { return null; } }
@@ -4210,7 +4288,7 @@ if (evParam && normEv(evParam).length >= 4) {
 })();
 // Stammtisch-Regel für Kalender und Beschreibung (erst hier, weil api() Konstanten von weiter unten braucht).
 api('GET', '/booking').then((r) => { bk = r; renderPtHow(); if (!$('pModal').hidden) applyEvDates(); }).catch(() => {});
-watch('/parties', (rows) => { parties = rows.map((p) => ({ id: p.id, p })); partyState = 'ready'; renderParties(); }, () => { partyState = 'off'; renderParties(); }, 15000);
+watch('/parties', (rows) => { parties = rows.map((p) => ({ id: p.id, p })); partyState = 'ready'; renderParties(); renderLogRound(); }, () => { partyState = 'off'; renderParties(); }, 15000);
 // Komplexität von Gastspielen nachladen, wenn eine Partie mit unbekanntem Wert dabei ist (höchstens alle 2 Minuten).
 let guestWAt = 0;
 function loadGuestWeights() {
