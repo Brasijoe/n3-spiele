@@ -1,6 +1,6 @@
 # N3 game collection
 
-The board game collection of Nerd Nexus Nürnberg (N3) as its own website, with a Discord bot in the same backend. It runs entirely on **Cloudflare** (Worker + D1 database, the free plan is enough) and is embedded in the N3 homepage via **iFrame**.
+The board game collection of Nerd Nexus Nürnberg (N3) as its own website, with a Discord bot in the same backend. It runs entirely on **Cloudflare** (Worker + D1 database, the free plan is enough)
 
 Live: https://n3-spiele.nerdnexus.workers.dev (embedded on nerd-nexus.de)
 
