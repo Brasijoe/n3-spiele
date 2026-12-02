@@ -1,7 +1,7 @@
 import { bggSearch, refreshGeeklist } from './bgg.js';
 import { syncExtras, listExtras, coverResponse, listGuestWeights, fillGuestWeights, guestProfiles } from './games.js';
 import { authRoute, currentUser } from './auth.js';
-import { anonKey, anonKeys, isAnonKey, maskParty, hideReal, newAlias, renameEverywhere } from './anon.js';
+import { anonKey, anonKeys, isAnonKey, maskParty, hideReal, setAnon, sweepUnanswered } from './anon.js';
 import { memberGamesRoute, backfillMemberGames, pruneMemberGames } from './membergames.js';
 import { wantedRoute, expireWanted, myWanted } from './wanted.js';
 import { votesRoute, expireVotes, myVotes, myLocked } from './votes.js';
@@ -130,6 +130,8 @@ async function route(req, env, ctx, url) {
     if (!req.headers.has('x-session')) return json({ plays: [], parties: [] });
     const u = await checkMember(req, env, ip); if (u.err) return fail(u.err === 'rate_limited' ? 429 : 401, u.err);
     await ensurePlayCols(env); await ensureCols(env);
+    // Gerade erst anonym gestellt (noch keine Antwort auf die Namens-Frage): betroffene Discord-Posts erneuern.
+    if (discordOn(env) && u.member._touched && u.member._touched.length) { for (const id of u.member._touched.slice(0, 15)) bg(ctx, syncParty(env, id)); bg(ctx, syncVotePoll(env)); }
     const p1 = await env.DB.prepare('SELECT id FROM plays WHERE by_discord = ?1 ORDER BY created_at DESC LIMIT 500').bind(u.member.discord_id).all();
     const p2 = await env.DB.prepare('SELECT id FROM parties WHERE host_discord = ?1 ORDER BY date DESC LIMIT 200').bind(u.member.discord_id).all();
     const member = isMember(await getBooking(env), u.member.roles);
@@ -138,31 +140,18 @@ async function route(req, env, ctx, url) {
     const wd = await myWanted(env, u.member.discord_id);
     const votes = await myVotes(env, u.member.discord_id), votesLocked = await myLocked(env, u.member.discord_id);
     // name = echter Name (nur für einen selbst); alias/anon: anonym erscheinen; key = eigener Schlüssel in Runden-Antworten.
-    return json({ id: u.member.discord_id, name: u.member.realName, alias: u.member.alias || '', anon: !!u.member.anon, key: await pubKey(env, u.member), member, wanted: wd.mine, wantedJoined: wd.joined, votes, votesLocked, plays: p1.results.map((r) => r.id), parties: p2.results.map((r) => r.id), memberGames: p3.results.map((r) => r.id), bggUser, bggSynced: p3.results.some((r) => r.src === 'bgg') });
+    return json({ id: u.member.discord_id, name: u.member.realName, alias: u.member.alias || '', anon: !!u.member.anon, nameSet: !!u.member.name_set, key: await pubKey(env, u.member), member, wanted: wd.mine, wantedJoined: wd.joined, votes, votesLocked, plays: p1.results.map((r) => r.id), parties: p2.results.map((r) => r.id), memberGames: p3.results.map((r) => r.id), bggUser, bggSynced: p3.results.some((r) => r.src === 'bgg') });
   }
   if (path === '/my/anon' && m === 'POST') {
-    // Anonym erscheinen ein-/ausschalten. Der Alias wird beim ersten Mal ausgelost und bleibt danach fest.
+    // Anonym erscheinen ein-/ausschalten; beantwortet auch die Namens-Frage bei der ersten Anmeldung. Der Alias bleibt fest.
     const u = await checkMember(req, env, ip); if (u.err) return fail(status(u.err), u.err);
     if (!(await allow(env, 'anon:' + u.member.discord_id, 10, 3600))) return fail(429, 'rate_limited');
     const b = await body(req), on = b.on === true, me = u.member;
-    let alias = me.alias;
-    if (!alias) {
-      for (let t = 0; t < 5 && !alias; t++) {
-        const a = await newAlias(env);
-        const r = await env.DB.prepare('UPDATE members SET alias = ?1 WHERE discord_id = ?2 AND alias IS NULL').bind(a, me.discord_id).run().catch(() => null); // eindeutiger Index
-        if (r && r.meta.changes) alias = a;
-        else alias = ((await env.DB.prepare('SELECT alias FROM members WHERE discord_id = ?1').bind(me.discord_id).first()) || {}).alias || null;
-      }
-      if (!alias) return fail(503, 'busy');
-    }
-    if (!!me.anon !== on) {
-      await env.DB.prepare('UPDATE members SET anon = ?1 WHERE discord_id = ?2').bind(on ? 1 : 0, me.discord_id).run();
-      await ensurePlayCols(env);
-      const touched = await renameEverywhere(env, me.discord_id, on ? me.realName : alias, on ? alias : me.realName, berlinToday());
-      if (discordOn(env)) for (const id of touched.slice(0, 15)) bg(ctx, syncParty(env, id));
-      if (discordOn(env)) bg(ctx, syncVotePoll(env));
-    }
-    return json({ ok: true, anon: on, alias, key: on ? await anonKey(env, me.discord_id) : 'd' + me.discord_id });
+    await ensurePlayCols(env);
+    const r = await setAnon(env, me.discord_id, on);
+    if (!r) return fail(503, 'busy');
+    if (discordOn(env) && r.touched.length) { for (const id of r.touched.slice(0, 15)) bg(ctx, syncParty(env, id)); bg(ctx, syncVotePoll(env)); }
+    return json({ ok: true, anon: on, alias: r.alias, nameSet: true, key: on ? await anonKey(env, me.discord_id) : 'd' + me.discord_id });
   }
   if (path === '/plays' && m === 'GET') {
     const { results } = await env.DB.prepare('SELECT * FROM plays ORDER BY created_at DESC LIMIT 500').all();
@@ -577,6 +566,8 @@ export default {
         try { const n = await warnMinPlayers(env); if (n) console.log('min player warnings', n); } catch (e) { console.log('min warn failed', e.code || e.message); }
         try { const n = await sweepWaitlists(env, discordOn(env) ? (id) => syncParty(env, id, true) : null); if (n) console.log('waitlist moved up', n); } catch (e) { console.log('waitlist sweep failed', e.code || e.message); }
         try { const n = await linkLoggedPlays(env); if (n) console.log('rounds linked to plays', n); } catch (e) { console.log('round link failed', e.code || e.message); }
+        // Namens-Frage noch offen: wer noch mit Discord-Namen gespeichert ist, erscheint anonym (siehe anon.js).
+        try { const n = await sweepUnanswered(env, 10, discordOn(env) ? async (ids) => { for (const id of ids.slice(0, 15)) await syncParty(env, id, true).catch(() => {}); } : null); if (n) { console.log('anonymized until answered', n); if (discordOn(env)) await syncVotePoll(env).catch(() => {}); } } catch (e) { console.log('anon sweep failed', e.code || e.message); }
         try { const n = await linkCampaignPlays(env); if (n) console.log('campaign sessions linked to plays', n); } catch (e) { console.log('campaign link failed', e.code || e.message); }
         // Kampagnen: Sitzungen eine Woche vorher im Thread posten.
         try { const n = await postDueSessions(env); if (n) console.log('campaign sessions posted', n); } catch (e) { console.log('campaign sessions failed', e.code || e.message); }
