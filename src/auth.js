@@ -4,7 +4,7 @@
 import { ensureCols, normCode, codeHash, channelIds } from './discord.js';
 import { getBooking, isMember } from './booking.js';
 import { dropOwner } from './membergames.js';
-import { pubOf } from './anon.js';
+import { pubOf, defaultAnon } from './anon.js';
 
 const enc = new TextEncoder();
 const hexOf = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
@@ -110,6 +110,11 @@ export async function currentUser(req, env, allow, ip) {
   }
   const err = await memberOk(env, m);
   if (err) return { err };
+  // Namens-Frage noch nicht beantwortet: bis dahin anonym (bestehende Einträge werden einmal umgeschrieben).
+  if (!m.name_set && !m.anon) {
+    const d = await defaultAnon(env, m.discord_id);
+    if (d) { m.anon = 1; m.alias = d.alias; m._touched = d.touched; }
+  }
   // Anonym: überall den Alias speichern und zeigen; den echten Namen gibt es nur für die Person selbst (/my, /auth/me).
   m.realName = m.name; m.name = pubOf(m);
   return { member: m };

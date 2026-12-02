@@ -5,7 +5,8 @@ import { warmCover } from './games.js';
 import { bringButton, bringSubmit } from './membergames.js';
 import { wantedButton, wantedSubmit } from './wanted.js';
 import { campaignButton, campaignSubmit, openCampaignCount } from './campaigns.js';
-import { votePollButton, voteAddButton, voteAddSubmit } from './votepost.js';
+import { votePollButton, voteAddButton, voteAddSubmit, syncVotePoll } from './votepost.js';
+import { defaultAnon, setAnon, anonDefault } from './anon.js';
 import { promoteWaitlist, addWait, removeWait, waitOf, waitPos } from './waitlist.js';
 import { getBooking, isMember, canJoin, isStammtisch, nextStammtische, ruleText, introOk, INTRO_HELP, guestsPaused, pauseText } from './booking.js';
 
@@ -444,14 +445,56 @@ export async function handleInteraction(req, env, ctx) {
     await ensureCols(env);
     if (i.type === 4) return await autocomplete(i, env, ctx);
     // Anonym? Dann speichert und zeigt der Bot den Alias statt des Discord-Namens.
+    // Wer die Namens-Frage noch nicht beantwortet hat, erscheint anonym und wird (höchstens einmal am Tag) gefragt.
     const uid = ((i.member && i.member.user) || i.user || {}).id;
-    if (uid) { const a = await env.DB.prepare('SELECT alias FROM members WHERE discord_id = ?1 AND anon = 1').bind(String(uid)).first(); if (a && a.alias) i._pub = a.alias; }
+    const cid0 = String((i.data && i.data.custom_id) || '');
+    if (uid && i.type === 3 && cid0.startsWith('nmc:')) return await nameChoiceButton(i, env, ctx, String(uid), cid0 === 'nmc:anon');
+    if (uid) {
+      const sel = () => env.DB.prepare('SELECT anon, alias, name_set, name_asked FROM members WHERE discord_id = ?1').bind(String(uid)).first();
+      let a = await sel();
+      if (anonDefault(env) && (!a || (!a.anon && !a.name_set))) {
+        const d = await defaultAnon(env, uid, who({ ...i, _pub: null }).name, JSON.stringify((i.member && i.member.roles) || []));
+        if (d) { syncTouched(env, ctx, d.touched); a = await sel(); }
+      }
+      if (a && a.anon && a.alias) i._pub = a.alias;
+      if (a && anonDefault(env) && !a.name_set && Date.now() - (a.name_asked || 0) > 864e5 && i.token && env.DISCORD_APP_ID) {
+        await env.DB.prepare('UPDATE members SET name_asked = ?1 WHERE discord_id = ?2').bind(Date.now(), String(uid)).run();
+        ctx.waitUntil(askName(env, i, a.alias).catch((e) => console.log('name question failed', e && e.message)));
+      }
+    }
     if (i.type === 2) return i.data.name === 'party' ? await cmdParty(i, env, ctx) : i.data.name === 'log' ? await cmdLog(i, env) : i.data.name === 'code' ? await cmdCode(i, env) : i.data.name === 'runden' ? reply({ type: 4, data: { ...(await overviewMessage(env)), flags: 64 } }) : say('Unbekannter Befehl.');
     const cid = String((i.data && i.data.custom_id) || '');
     if (i.type === 3) return cid.startsWith('plink:') ? await playLinkButton(i, env) : cid.startsWith('bring') ? await bringButton(i, env, ctx) : cid.startsWith('camp') ? await campaignButton(i, env, ctx) : cid.startsWith('want') ? await wantedButton(i, env, ctx) : cid.startsWith('vote:') ? await votePollButton(i, env, ctx) : cid.startsWith('voteadd') ? await voteAddButton(i, env, ctx) : await button(i, env, ctx);
     if (i.type === 5) return cid === 'voteadd' ? await voteAddSubmit(i, env, ctx) : cid.startsWith('bring') ? await bringSubmit(i, env, ctx) : cid.startsWith('camp') ? await campaignSubmit(i, env, ctx) : cid.startsWith('want') ? await wantedSubmit(i, env, ctx) : await editSubmit(i, env);
   } catch (e) { console.log('discord error', e && e.message); return say('Da ist etwas schiefgelaufen. Bitte nochmal versuchen.'); }
   return say('Nicht unterstützt.');
+}
+
+// ---------- Namens-Frage (siehe anon.js) ----------
+const NAME_ROW = [{ type: 1, components: [
+  { type: 2, style: 1, label: 'Discord-Namen zeigen', custom_id: 'nmc:show' },
+  { type: 2, style: 2, label: 'Anonym erscheinen', custom_id: 'nmc:anon' },
+] }];
+export const nameQuestion = (alias) => `**Wie sollen andere dich sehen?** Auf der Webseite und in den Posts des Bots (Runden, Partien, Abstimmungen, Spielesuche, Kampagnen) steht dein Name. Bis du dich entscheidest, erscheinst du anonym als „${alias}“. Du kannst das später auf der Webseite unter „Anonym erscheinen“ ändern. Wo der Bot dich direkt erwähnt (@), zeigt Discord weiter dein Konto.`;
+// Als eigene, nur für die Person sichtbare Nachricht nach der eigentlichen Antwort (Follow-up über den Interaktions-Token).
+async function askName(env, i, alias) {
+  await new Promise((r) => setTimeout(r, 1200));
+  const res = await fetch(`${api(env)}/webhooks/${env.DISCORD_APP_ID}/${i.token}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ content: nameQuestion(alias), flags: 64, components: NAME_ROW, allowed_mentions: { parse: [] } }) });
+  if (!res.ok) console.log('name question', res.status);
+}
+function syncTouched(env, ctx, ids) {
+  if (!discordOn(env) || !ids || !ids.length) return;
+  ctx.waitUntil((async () => { for (const id of ids.slice(0, 15)) await syncParty(env, id).catch(() => {}); await syncVotePoll(env).catch(() => {}); })());
+}
+async function nameChoiceButton(i, env, ctx, uid, anon) {
+  if (!(await env.DB.prepare('SELECT 1 FROM members WHERE discord_id = ?1').bind(uid).first())) await defaultAnon(env, uid, who({ ...i, _pub: null }).name, JSON.stringify((i.member && i.member.roles) || []));
+  const r = await setAnon(env, uid, anon);
+  if (!r) return say('Da ist etwas schiefgelaufen. Bitte nochmal versuchen.');
+  syncTouched(env, ctx, r.touched);
+  const content = anon ? `Alles klar: Du erscheinst als „${r.alias}“. Ändern kannst du das auf der Webseite unter „Anonym erscheinen“.`
+    : `Alles klar: Andere sehen deinen Discord-Namen „${r.name}“. Ändern kannst du das auf der Webseite unter „Anonym erscheinen“.`;
+  return reply({ type: 7, data: { content, components: [], allowed_mentions: { parse: [] } } });
 }
 
 const GAME = { type: 3, name: 'spiel', description: 'Spielname (Vorschläge von BoardGameGeek)', required: true, autocomplete: true };
@@ -530,7 +573,7 @@ export async function ensureCols(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS bring_requests (id TEXT PRIMARY KEY, mgame_id TEXT NOT NULL, owner_discord TEXT NOT NULL, owner_name TEXT NOT NULL, req_discord TEXT NOT NULL, req_name TEXT NOT NULL, game TEXT NOT NULL, game_id INTEGER, year INTEGER, seats INTEGER, dates TEXT NOT NULL, note TEXT NOT NULL DEFAULT \'\', status TEXT NOT NULL DEFAULT \'open\', chosen_date TEXT, party_id TEXT, answer TEXT, discord_channel TEXT, discord_msg TEXT, created_at TEXT NOT NULL)').run();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL UNIQUE, valid_until TEXT NOT NULL, date_from TEXT NOT NULL, date_to TEXT NOT NULL, created_at TEXT NOT NULL)').run();
   const pc = new Set((await env.DB.prepare("SELECT name FROM pragma_table_info('plays')").all()).results.map((r) => r.name));
-  for (const c of ['logged_by', 'via', 'by_discord']) if (!pc.has(c)) await env.DB.prepare(`ALTER TABLE plays ADD COLUMN ${c} TEXT`).run();
+  for (const c of ['logged_by', 'via', 'by_discord', 'names']) if (!pc.has(c)) await env.DB.prepare(`ALTER TABLE plays ADD COLUMN ${c} TEXT`).run();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS members (discord_id TEXT PRIMARY KEY, name TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE, blocked INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, checked_at INTEGER NOT NULL DEFAULT 0)').run();
   // Discord-Rollen (JSON) für die Mitgliederregel beim Runden-Anbieten.
   const mc = new Set((await env.DB.prepare("SELECT name FROM pragma_table_info('members')").all()).results.map((r) => r.name));
@@ -540,6 +583,10 @@ export async function ensureCols(env) {
   if (!mc.has('anon')) await env.DB.prepare('ALTER TABLE members ADD COLUMN anon INTEGER NOT NULL DEFAULT 0').run();
   if (!mc.has('alias')) await env.DB.prepare('ALTER TABLE members ADD COLUMN alias TEXT').run();
   await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS members_alias ON members(alias)').run();
+  // Namens-Frage (siehe anon.js): name_set = Zeitpunkt der Antwort (NULL = noch nicht gefragt/geantwortet, dann anonym),
+  // name_asked = wann der Bot zuletzt nachgefragt hat (ms).
+  if (!mc.has('name_set')) await env.DB.prepare('ALTER TABLE members ADD COLUMN name_set TEXT').run();
+  if (!mc.has('name_asked')) await env.DB.prepare('ALTER TABLE members ADD COLUMN name_asked INTEGER').run();
   // Herkunft der Mitgliederspiele ('bgg' = aus der BGG-Sammlung importiert; nur diese entfernt ein Abgleich automatisch).
   const gc = new Set((await env.DB.prepare("SELECT name FROM pragma_table_info('member_games')").all()).results.map((r) => r.name));
   if (!gc.has('src')) {

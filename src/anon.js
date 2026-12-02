@@ -3,6 +3,11 @@
 // Gespeichert wird überall der öffentliche Name (alias bei members.anon = 1); beim Umschalten werden bestehende Einträge umgeschrieben.
 // Die eigene Seite zeigt den echten Namen (der Browser ersetzt den eigenen Alias, siehe public/index.html).
 // Discord-IDs anonymer Personen tauchen in öffentlichen Antworten nicht auf (pubKey statt 'd<ID>' in Runden).
+//
+// Namens-Frage: Bei der ersten Anmeldung (Webseite mit Discord oder /code) und beim ersten Kontakt mit dem Bot wird gefragt:
+// „Discord-Namen zeigen“ oder „Anonym erscheinen“. Bis zur Antwort (members.name_set IS NULL) gilt man als anonym (anon = 1).
+// Wer schon vorher Einträge hatte, wird beim ersten Kontakt oder vom 20-Minuten-Zeitplan (sweepUnanswered) umgeschrieben.
+// ANON_DEFAULT=0 (nur für alte lokale Tests) schaltet das ab: dann gilt wie früher der Discord-Name, bis man „Anonym“ wählt.
 
 const ADJ = ['Listiger', 'Flinker', 'Mutiger', 'Schlauer', 'Kühner', 'Stiller', 'Fröhlicher', 'Wilder', 'Weiser', 'Tapferer', 'Grüner', 'Blauer', 'Roter', 'Goldener',
   'Silberner', 'Geheimer', 'Rätselhafter', 'Glücklicher', 'Gewitzter', 'Munterer', 'Neugieriger', 'Gelassener', 'Verwegener', 'Funkelnder', 'Schelmischer', 'Taktischer',
@@ -51,8 +56,10 @@ export async function anonKeys(env) {
   return map;
 }
 // Discord-IDs -> öffentlicher Name, nur für anonyme Personen (für Namen, die aus Discord-Daten kommen).
-export async function anonNames(env, ids) {
+// realNames (optional, Map ID -> Discord-Name): Wer noch nicht bekannt ist, wird angelegt und erscheint bis zur Antwort anonym.
+export async function anonNames(env, ids, realNames) {
   const out = new Map(); ids = [...new Set(ids.filter(Boolean).map(String))].slice(0, 90);
+  if (realNames && anonDefault(env)) for (const id of ids) if (realNames.get(id)) await defaultAnon(env, id, realNames.get(id), null);
   if (!ids.length) return out;
   const { results } = await env.DB.prepare(`SELECT discord_id, alias FROM members WHERE anon = 1 AND alias IS NOT NULL AND discord_id IN (${ids.map((_, i) => '?' + (i + 1)).join(',')})`).bind(...ids).all();
   for (const r of results) out.set(r.discord_id, r.alias);
@@ -82,6 +89,94 @@ export function swapName(text, from, to) {
 // Freitext, den der Browser zurückschickt (er zeigt dem Nutzer den eigenen echten Namen): wieder auf den Alias stellen.
 export const hideReal = (text, member) => (member && member.anon && member.alias && member.realName ? swapName(text, member.realName, member.alias) : text);
 
+export const anonDefault = (env) => String(env.ANON_DEFAULT == null ? '1' : env.ANON_DEFAULT) !== '0';
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
+
+// Fester Alias einer Person (beim ersten Mal ausgelost). Gibt null zurück, wenn es die Person (noch) nicht gibt.
+export async function ensureAlias(env, id) {
+  const get = async () => ((await env.DB.prepare('SELECT alias FROM members WHERE discord_id = ?1').bind(String(id)).first()) || {}).alias || null;
+  let alias = await get();
+  for (let t = 0; t < 5 && !alias; t++) {
+    const a = await newAlias(env);
+    const r = await env.DB.prepare('UPDATE members SET alias = ?1 WHERE discord_id = ?2 AND alias IS NULL').bind(a, String(id)).run().catch(() => null); // eindeutiger Index
+    alias = r && r.meta.changes ? a : await get();
+  }
+  return alias;
+}
+
+// Noch nicht geantwortet -> anonym. Legt die Person bei Bedarf an (realName = Discord-Name, z. B. aus einem Bot-Kontakt).
+// Gibt { alias, touched } zurück, wenn sich etwas geändert hat (touched = kommende Runden, deren Discord-Post neu muss), sonst null.
+export async function defaultAnon(env, id, realName, roles) {
+  if (!anonDefault(env) || !id) return null;
+  id = String(id);
+  const sel = () => env.DB.prepare('SELECT discord_id, name, anon, alias, name_set FROM members WHERE discord_id = ?1').bind(id).first();
+  let m = await sel();
+  if (!m) {
+    if (!realName) return null;
+    // Ohne /code gibt es keinen Code: Platzhalter-Hash, der zu keinem Code passt (wie bei „Mit Discord anmelden“).
+    await env.DB.prepare('INSERT INTO members(discord_id, name, code_hash, blocked, created_at, checked_at, roles) VALUES(?1, ?2, ?3, 0, ?4, 0, ?5) ON CONFLICT(discord_id) DO NOTHING')
+      .bind(id, String(realName).slice(0, 40), 'none:' + hexOf(crypto.getRandomValues(new Uint8Array(16))), new Date().toISOString(), roles || null).run();
+    m = await sel(); if (!m) return null;
+  }
+  if (m.name_set || m.anon) return null;
+  const alias = await ensureAlias(env, id); if (!alias) return null;
+  const r = await env.DB.prepare('UPDATE members SET anon = 1 WHERE discord_id = ?1 AND anon = 0 AND name_set IS NULL').bind(id).run();
+  if (!r.meta.changes) return null;
+  return { alias, touched: await renameEverywhere(env, id, m.name, alias, today()) };
+}
+
+// Antwort auf die Namens-Frage (oder späteres Umschalten): on = anonym. Gibt { alias, name, touched } zurück (null: unbekannt).
+export async function setAnon(env, id, on) {
+  id = String(id);
+  const m = await env.DB.prepare('SELECT discord_id, name, anon FROM members WHERE discord_id = ?1').bind(id).first();
+  if (!m) return null;
+  const alias = await ensureAlias(env, id); if (!alias) return null;
+  await env.DB.prepare('UPDATE members SET anon = ?1, name_set = ?2 WHERE discord_id = ?3').bind(on ? 1 : 0, new Date().toISOString(), id).run();
+  const touched = !!m.anon !== on ? await renameEverywhere(env, id, on ? m.name : alias, on ? alias : m.name, today()) : [];
+  return { alias, name: m.name, touched };
+}
+
+// Zeitplan: Personen ohne Antwort anonym machen, die noch mit Namen gespeichert sind: Mitglieder-Einträge mit anon = 0 und
+// Discord-Nutzer, die nur in Runden, Partien, Abstimmungen usw. vorkommen (z. B. aus der Zeit vor der Namens-Frage).
+// Höchstens n Personen pro Lauf. onTouched(ids) bekommt die kommenden Runden, deren Discord-Post neu muss.
+export async function sweepUnanswered(env, n = 10, onTouched) {
+  if (!anonDefault(env)) return 0;
+  const DB = env.DB, has = async (t) => !!(await DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1").bind(t).first());
+  const todo = new Map();
+  for (const r of (await DB.prepare('SELECT discord_id, name FROM members WHERE anon = 0 AND name_set IS NULL LIMIT ?1').bind(n).all()).results) todo.set(r.discord_id, r.name);
+  if (todo.size < n) {
+    const found = new Map(), add = (id, name) => { id = String(id || ''); if (/^\d{1,25}$/.test(id) && !found.has(id) && name) found.set(id, String(name)); };
+    for (const p of (await DB.prepare('SELECT host, host_discord, attendees, waitlist FROM parties').all()).results) {
+      add(p.host_discord, p.host);
+      for (const [k, v] of Object.entries(J(p.attendees, {}))) if (v) add(v.did || (/^d\d+$/.test(k) ? k.slice(1) : ''), v.name);
+      for (const e of J(p.waitlist, [])) if (e) add(e.did || (/^d\d+$/.test(e.k || '') ? e.k.slice(1) : ''), e.name);
+    }
+    for (const p of (await DB.prepare('SELECT by_discord, logged_by FROM plays WHERE by_discord IS NOT NULL').all()).results) add(p.by_discord, p.logged_by);
+    if (await has('votes')) for (const v of (await DB.prepare('SELECT discord_id, name FROM votes').all()).results) add(v.discord_id, v.name);
+    if (await has('wanted')) for (const w of (await DB.prepare('SELECT req_discord, req_name, finder_discord, finder_name, interested FROM wanted').all()).results) {
+      add(w.req_discord, w.req_name); add(w.finder_discord, w.finder_name); for (const x of J(w.interested, [])) if (x) add(x.id, x.name);
+    }
+    if (await has('bring_requests')) for (const b of (await DB.prepare('SELECT req_discord, req_name FROM bring_requests').all()).results) add(b.req_discord, b.req_name);
+    if (await has('campaigns')) for (const c of (await DB.prepare('SELECT host_discord, host_name, players, invited FROM campaigns').all()).results) {
+      add(c.host_discord, c.host_name);
+      for (const [k, v] of Object.entries(J(c.players, {}))) if (v) add(k, v.name);
+      for (const x of J(c.invited, [])) if (x) add(x.id, x.name);
+    }
+    const ids = [...found.keys()], known = new Set();
+    for (let i = 0; i < ids.length; i += 90) {
+      const part = ids.slice(i, i + 90);
+      for (const r of (await DB.prepare(`SELECT discord_id FROM members WHERE discord_id IN (${part.map((_, j) => '?' + (j + 1)).join(',')})`).bind(...part).all()).results) known.add(r.discord_id);
+    }
+    for (const id of ids) { if (todo.size >= n) break; if (!known.has(id)) todo.set(id, found.get(id)); }
+  }
+  let done = 0;
+  for (const [id, name] of todo) {
+    const r = await defaultAnon(env, id, name, null);
+    if (r) { done++; if (onTouched && r.touched.length) await onTouched(r.touched); }
+  }
+  return done;
+}
+
 const J = (s, d) => { try { return s ? JSON.parse(s) : d; } catch { return d; } };
 
 // Bestehende Einträge einer Person von einem Namen auf den anderen umschreiben. Gibt die IDs betroffener kommender Runden zurück.
@@ -105,6 +200,8 @@ export async function renameEverywhere(env, id, from, to, today) {
   }
   // Partien: selbst eingetragen oder aus einer Runde mit dieser Person (Mitspielernamen, Gewinner, Notiz).
   const { results: plays } = await DB.prepare('SELECT id, by_discord, logged_by, names, winner, note FROM plays WHERE by_discord = ?1').bind(did).all();
+  // Auch Partien anderer, in deren Mitspieler- oder Siegerliste der Name steht (nur ganze Namen, siehe swapName).
+  for (const p of (await DB.prepare('SELECT id FROM plays WHERE (names LIKE ?1 OR winner LIKE ?1) AND (by_discord IS NULL OR by_discord <> ?2) LIMIT 300').bind('%' + from + '%', did).all()).results) playIds.add(p.id);
   const more = [...playIds].filter((x) => !plays.some((p) => p.id === x)).slice(0, 90);
   if (more.length) plays.push(...(await DB.prepare(`SELECT id, by_discord, logged_by, names, winner, note FROM plays WHERE id IN (${more.map((_, i) => '?' + (i + 1)).join(',')})`).bind(...more).all()).results);
   for (const p of plays) {

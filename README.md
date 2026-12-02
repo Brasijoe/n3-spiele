@@ -154,7 +154,16 @@ Signed-in users can switch on "Anonym erscheinen" (footer button, or the link ne
 - The browser replaces the user's own pseudonym with their real name in everything it loads; when it sends text back (play names, winner, notes), the server turns the real name back into the pseudonym.
 - `GET /api/parties` does not expose an anonymous user's Discord ID: attendee keys `d<ID>` become a salted hash (`a…`, salt in `config.anon_salt`), and `/api/my` returns that key so the page still recognises its own entries. Only the signed-in user can leave a round with it.
 - Discord @mentions by the bot still show the user's Discord account; the dialog says so.
-- API: `POST /api/my/anon {on: true|false}` → `{anon, alias, key}`. Test: `node test/anon.mjs`.
+- API: `POST /api/my/anon {on: true|false}` → `{anon, alias, key, nameSet}`. Test: `node test/anon.mjs`.
+
+#### Name question at first sign-in (anonymous by default)
+
+Nobody's Discord name is shown until they have agreed to it. Everyone who has not answered yet appears anonymously (`members.anon = 1`, `members.name_set IS NULL`).
+
+- **Website:** after the first sign-in ("Mit Discord anmelden" or the /code code), and on every visit until answered, a dialog asks "Wie möchtest du erscheinen?" with "Discord-Namen zeigen" or "Anonym erscheinen" (both show the resulting name). "Später" keeps the user anonymous and asks again next visit. `/api/my` returns `nameSet`; answering calls `POST /api/my/anon`, which stores the time in `members.name_set`. Changing it later works as before via "Anonym erscheinen".
+- **Discord bot:** the first interaction of someone without an answer creates their `members` row (placeholder code hash, like a Discord web login) and makes them anonymous before the action is stored. After the bot's reply, a private follow-up message (interaction webhook, needs `DISCORD_APP_ID`) asks the same question with two buttons (`nmc:show` / `nmc:anon`), at most once a day (`members.name_asked`) until answered. Campaign invites of people the bot has not seen yet also use the pseudonym.
+- **Existing data:** the 20-minute cron (`sweepUnanswered` in `src/anon.js`, 10 people per run) rewrites people who have not answered yet: `members` rows with `anon = 0`, and Discord IDs that only appear in rounds, plays, votes, game searches, bring requests or campaigns. Upcoming Discord round posts and the vote post are refreshed. Signing in or using the bot does the same immediately for that person. Names in other people's play lists and winner fields are rewritten too (whole names only).
+- `ANON_DEFAULT=0` (only for the older local tests that check real names) switches the default off. Test: `test/name-choice.mjs` (two phases, see the top of the file).
 
 ## 7. Discord bot
 
