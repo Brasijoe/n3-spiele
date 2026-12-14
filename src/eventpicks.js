@@ -9,7 +9,7 @@ import { checkPlayerRange } from './games.js';
 export const EVENTS = [{ id: 'tmn-2027', name: 'Too Many Nerds', date: '2027-01-30', start: '15:00', doors: '13:00', openUntil: '2027-01-30' }];
 const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 const int = (v) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.round(Number(v)) : null);
-const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+const today = (env) => (env && env.TEST_TODAY) || new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 
 let tableOk = false;
 export async function ensureEventPicks(env) {
@@ -71,7 +71,7 @@ export async function eventPicksRoute(req, env, ctx, path, m, ip, h) {
   const { json, fail, body, allow } = h;
   const ev = EVENTS.find((e) => e.id === mm[1]); if (!ev) return fail(404, 'not_found');
   await ensureEventPicks(env);
-  const open = today() <= ev.openUntil;
+  const open = today(env) <= ev.openUntil;
   if (mm[2]) {
     // Spielerzahl ändern: nur wer das Spiel eingetragen hat; BGG-Min <= Min <= Max <= BGG-Max (leer = BGG-Angabe).
     if (m !== 'PUT') return fail(405, 'method_not_allowed');

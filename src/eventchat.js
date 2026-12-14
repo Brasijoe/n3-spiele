@@ -10,6 +10,8 @@ import { discord, discordOn, channelIds, ensureCols } from './discord.js';
 import { PUB_SQL } from './anon.js';
 
 const CACHE_MS = 8000, MAX_LEN = 500;
+// TEST_TODAY (nur lokale Tests): Datum vorgeben, z. B. „2027-01-31“.
+const today = (env) => (env && env.TEST_TODAY) || new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 let tableOk = false, lastErr = '';
 async function ensure(env) {
@@ -18,6 +20,7 @@ async function ensure(env) {
   // Nachrichten von der Webseite: wer sie geschrieben hat (eigene löschen) und der Text ohne „(Web)“-Vorsatz.
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS event_chat_web (msg_id TEXT PRIMARY KEY, event TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)').run();
   const { results: cols } = await env.DB.prepare('PRAGMA table_info(event_chat)').all();
+  if (!cols.some((c) => c.name === 'closed')) await env.DB.prepare('ALTER TABLE event_chat ADD COLUMN closed INTEGER').run();
   if (!cols.some((c) => c.name === 'repost')) await env.DB.prepare('ALTER TABLE event_chat ADD COLUMN repost TEXT').run();
   tableOk = true;
 }
@@ -32,6 +35,18 @@ async function repost(env, ev, thread) {
   await discord(env, 'PATCH', `/channels/${thread}`, { archived: false }).catch(() => {});
   const msg = await discord(env, 'POST', `/channels/${ch}/messages`, { content: `${starter(ev)}\n👉 Zum Chat: <#${thread}>`, allowed_mentions: { parse: [] } });
   await env.DB.prepare('UPDATE event_chat SET repost = ?2 WHERE event = ?1').bind(ev.id, msg.id).run();
+}
+
+// Nach dem Eventtag einmal: Abschlussnotiz, Thread archivieren und sperren (bleibt lesbar), Neu-Post im Kanal löschen.
+async function closeThread(env, ev) {
+  const row = await env.DB.prepare('SELECT thread, repost, closed FROM event_chat WHERE event = ?1').bind(ev.id).first();
+  if (!row || !row.thread || row.thread === 'pending' || row.closed || !discordOn(env)) return;
+  const lock = await env.DB.prepare('UPDATE event_chat SET closed = 1 WHERE event = ?1 AND closed IS NULL').bind(ev.id).run();
+  if (!lock.meta.changes) return;
+  await discord(env, 'POST', `/channels/${row.thread}/messages`, { content: `🎲 ${ev.name} ist vorbei, danke an alle! Der Chat wird geschlossen, nachlesen geht weiter.`, allowed_mentions: { parse: [] } }).catch(() => {});
+  await discord(env, 'PATCH', `/channels/${row.thread}`, { archived: true, locked: true }).catch((e) => console.log('event chat close failed', e && e.message));
+  if (row.repost) await discord(env, 'DELETE', `/channels/${channelIds(env)[0]}/messages/${row.repost}`).catch(() => {});
+  await env.DB.prepare('UPDATE event_chat SET cache_at = 0 WHERE event = ?1').bind(ev.id).run();
 }
 
 // Thread holen oder einmalig anlegen. Gleichzeitige Aufrufe: nur wer die Zeile anlegt, erstellt den Thread.
@@ -96,7 +111,8 @@ async function fetchMessages(env, ev, thread) {
 async function load(env, ev, fresh) {
   const row = await env.DB.prepare('SELECT thread, cache, cache_at FROM event_chat WHERE event = ?1').bind(ev.id).first();
   if (!fresh && row && row.cache && Date.now() - row.cache_at < CACHE_MS) return { thread: row.thread, ...JSON.parse(row.cache) };
-  const thread = await threadOf(env, ev);
+  // Nach dem Event keinen neuen Thread mehr anlegen.
+  const thread = today(env) > ev.date ? (row && row.thread && row.thread !== 'pending' ? row.thread : null) : await threadOf(env, ev);
   if (!thread) return { thread: null, msgs: [] };
   try {
     const d = await fetchMessages(env, ev, thread);
@@ -127,15 +143,18 @@ export async function eventChatRoute(req, env, ctx, path, m, ip, h) {
   if (mm[2]) {
     if (m !== 'POST') return fail(405, 'method_not_allowed');
     if (!adm) return fail(403, 'forbidden');
+    if (today(env) > ev.date) return fail(409, 'closed');
     const thread = await threadOf(env, ev); if (!thread) return fail(503, 'chat_off');
     try { await repost(env, ev, thread); } catch (e) { return json({ error: 'discord_failed', detail: String((e && e.message) || e).slice(0, 200) }, 502); }
     return json({ ok: true, ...out(env, await load(env, ev, true), '', adm) });
   }
   if (m === 'GET') {
+    if (today(env) > ev.date) await closeThread(env, ev);
     const w = await whoOf(req, env, ip, h, null, false), who = w.err ? '' : w.who;
     const r = json(out(env, await load(env, ev, false), who, adm)); r.headers.set('cache-control', 'no-store'); return r;
   }
   if (m === 'POST') {
+    if (today(env) > ev.date) return fail(409, 'closed');
     if (!discordOn(env)) return fail(503, 'chat_off');
     if (!(await allow(env, 'evchat:' + ip, 20, 600))) return fail(429, 'rate_limited');
     if (!(await allow(env, 'evchat-all', 600, 86400))) return fail(429, 'rate_limited');
