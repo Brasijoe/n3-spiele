@@ -17,7 +17,21 @@ async function ensure(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS event_chat (event TEXT PRIMARY KEY, thread TEXT, cache TEXT, cache_at INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)').run();
   // Nachrichten von der Webseite: wer sie geschrieben hat (eigene löschen) und der Text ohne „(Web)“-Vorsatz.
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS event_chat_web (msg_id TEXT PRIMARY KEY, event TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)').run();
+  const { results: cols } = await env.DB.prepare('PRAGMA table_info(event_chat)').all();
+  if (!cols.some((c) => c.name === 'repost')) await env.DB.prepare('ALTER TABLE event_chat ADD COLUMN repost TEXT').run();
   tableOk = true;
+}
+
+const starter = (ev) => `💬 **Event-Chat: ${ev.name}** (${ev.date.split('-').reverse().join('.')}, Einlass ab ${ev.doors} Uhr)\nFragen, Absprachen, wer bringt was mit: alles im Thread. Nachrichten von der Webseite erscheinen dort mit „(Web)“.`;
+
+// Admin: Hinweis auf den Chat unten im Kanal neu posten (der Thread selbst bleibt). Der vorige Neu-Post wird gelöscht.
+async function repost(env, ev, thread) {
+  const ch = channelIds(env)[0], row = await env.DB.prepare('SELECT repost FROM event_chat WHERE event = ?1').bind(ev.id).first();
+  if (row && row.repost) await discord(env, 'DELETE', `/channels/${ch}/messages/${row.repost}`).catch(() => {});
+  // Archivierten Thread wieder öffnen, damit er in der Seitenleiste auftaucht.
+  await discord(env, 'PATCH', `/channels/${thread}`, { archived: false }).catch(() => {});
+  const msg = await discord(env, 'POST', `/channels/${ch}/messages`, { content: `${starter(ev)}\n👉 Zum Chat: <#${thread}>`, allowed_mentions: { parse: [] } });
+  await env.DB.prepare('UPDATE event_chat SET repost = ?2 WHERE event = ?1').bind(ev.id, msg.id).run();
 }
 
 // Thread holen oder einmalig anlegen. Gleichzeitige Aufrufe: nur wer die Zeile anlegt, erstellt den Thread.
@@ -29,8 +43,8 @@ async function threadOf(env, ev) {
   const ins = await env.DB.prepare("INSERT OR IGNORE INTO event_chat(event, thread, created_at) VALUES(?1, 'pending', ?2)").bind(ev.id, new Date().toISOString()).run();
   if (!ins.meta.changes) return null;
   try {
-    const ch = channelIds(env)[0], d = ev.date.split('-').reverse().join('.');
-    const msg = await discord(env, 'POST', `/channels/${ch}/messages`, { content: `💬 **Event-Chat: ${ev.name}** (${d}, ab ${ev.doors} Uhr)\nFragen, Absprachen, wer bringt was mit: alles im Thread. Nachrichten von der Webseite erscheinen dort mit „(Web)“.`, allowed_mentions: { parse: [] } });
+    const ch = channelIds(env)[0];
+    const msg = await discord(env, 'POST', `/channels/${ch}/messages`, { content: starter(ev), allowed_mentions: { parse: [] } });
     const th = await discord(env, 'POST', `/channels/${ch}/messages/${msg.id}/threads`, { name: `${ev.name} · Event-Chat`.slice(0, 100), auto_archive_duration: 10080 });
     await env.DB.prepare('UPDATE event_chat SET thread = ?2 WHERE event = ?1').bind(ev.id, th.id).run();
     return th.id;
@@ -104,12 +118,19 @@ const out = (env, d, who, adm) => ({
 
 // Routen /event-chat/:event; null, wenn der Pfad nicht passt.
 export async function eventChatRoute(req, env, ctx, path, m, ip, h) {
-  const mm = path.match(/^\/event-chat\/([a-z0-9-]{1,40})$/);
+  const mm = path.match(/^\/event-chat\/([a-z0-9-]{1,40})(\/repost)?$/);
   if (!mm) return null;
   const { json, fail, body, allow } = h;
   const ev = EVENTS.find((e) => e.id === mm[1]); if (!ev) return fail(404, 'not_found');
   await ensureCols(env); await ensure(env);
   const adm = req.headers.has('x-admin-token') && (await h.isAdmin(req, env, ip));
+  if (mm[2]) {
+    if (m !== 'POST') return fail(405, 'method_not_allowed');
+    if (!adm) return fail(403, 'forbidden');
+    const thread = await threadOf(env, ev); if (!thread) return fail(503, 'chat_off');
+    try { await repost(env, ev, thread); } catch (e) { return json({ error: 'discord_failed', detail: String((e && e.message) || e).slice(0, 200) }, 502); }
+    return json({ ok: true, ...out(env, await load(env, ev, true), '', adm) });
+  }
   if (m === 'GET') {
     const w = await whoOf(req, env, ip, h, null, false), who = w.err ? '' : w.who;
     const r = json(out(env, await load(env, ev, false), who, adm)); r.headers.set('cache-control', 'no-store'); return r;
