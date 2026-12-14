@@ -188,7 +188,7 @@ export async function guestProfiles(env, ids, fetchMax = 20, anyId = false) {
   for (const sql of [`SELECT DISTINCT game_id AS id FROM votes WHERE day >= ? AND game_id IN (${q})`, `SELECT DISTINCT game_id AS id FROM parties WHERE date >= ? AND game_id IN (${q})`]) {
     try { const { results } = await env.DB.prepare(sql).bind(since, ...want).all(); results.forEach((r) => okIds.add(Number(r.id))); } catch { /* Tabelle fehlt noch */ }
   }
-  for (const sql of [`SELECT DISTINCT game_id AS id FROM event_picks WHERE game_id IN (${q})`, `SELECT DISTINCT game_id AS id FROM wanted WHERE status = 'open' AND game_id IN (${q})`]) {
+  for (const sql of [`SELECT DISTINCT game_id AS id FROM event_picks WHERE game_id IN (${q})`, `SELECT DISTINCT game_id AS id FROM event_games WHERE game_id IN (${q})`, `SELECT DISTINCT game_id AS id FROM wanted WHERE status = 'open' AND game_id IN (${q})`]) {
     try { const { results } = await env.DB.prepare(sql).bind(...want).all(); results.forEach((r) => okIds.add(Number(r.id))); } catch { /* Tabelle fehlt noch */ }
   }
   const list = anyId ? want.slice(0, 3) : want.filter((x) => okIds.has(x));
