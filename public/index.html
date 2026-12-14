@@ -4752,7 +4752,8 @@ $('subEvents').addEventListener('click', async (e) => {
     lsSet('n3-evname', nm);
   }
   epBusy = true; b.disabled = true;
-  try { epData = await evApi('POST', '/event-picks/' + EVENT.id, Object.assign({}, x, { kind: b.dataset.evk, on, name: nm })); epErr = ''; }
+  const inRes = !!b.closest('#evRes');
+  try { epData = await evApi('POST', '/event-picks/' + EVENT.id, Object.assign({}, x, { kind: b.dataset.evk, on, name: nm })); epErr = ''; if (inRes) { $('evQ').value = ''; epRemote = []; epRemoteQ = ''; } }
   catch (err) { epErr = err.code === 'closed' ? t.evClosed : err.code === 'name_required' ? t.evNeedName : t.epErr; }
   epBusy = false; renderEvPage();
 });
