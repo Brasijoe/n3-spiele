@@ -584,7 +584,8 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .ec-m p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
 .ec-m.cont { padding-top: 0; }
 .ec-form { display: flex; gap: 8px; align-items: flex-end; }
-.ec-form textarea { flex: 1; resize: none; min-height: 42px; max-height: 140px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); font: inherit; background: var(--surface); color: inherit; }
+.ec-form .btn { height: 44px; }
+.ec-form textarea { flex: 1; resize: none; height: 44px; min-height: 44px; max-height: 140px; padding: 10px 12px; line-height: 1.4; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--line); font: inherit; background: var(--surface); color: inherit; }
 .ec-state { margin: 0; }
 .test-bar { background: #b3261e; color: #fff; font: 600 13px/1.4 "Karla", sans-serif; text-align: center; padding: 6px 14px; }
 .test-bar a { color: #fff; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
@@ -4884,7 +4885,7 @@ function renderChat() {
   const st = $('ecState'); if (ecData.noContent && canEdit) { st.hidden = false; st.textContent = t.ecNoContent; } else if (!st.dataset.err) st.hidden = true;
 }
 function ecMsg(txt) { const st = $('ecState'); st.hidden = !txt; st.textContent = txt || ''; if (txt) st.dataset.err = '1'; else delete st.dataset.err; }
-$('ecIn').addEventListener('input', (e) => { const a = e.target; a.style.height = 'auto'; a.style.height = Math.min(a.scrollHeight + 2, 140) + 'px'; });
+$('ecIn').addEventListener('input', (e) => { const a = e.target; a.style.height = 'auto'; a.style.height = Math.max(44, Math.min(a.scrollHeight + 2, 140)) + 'px'; });
 $('ecIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('ecForm').requestSubmit(); } });
 $('ecForm').addEventListener('submit', async (e) => {
   e.preventDefault(); if (ecBusy) return;
