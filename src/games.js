@@ -188,7 +188,9 @@ export async function guestProfiles(env, ids, fetchMax = 20, anyId = false) {
   for (const sql of [`SELECT DISTINCT game_id AS id FROM votes WHERE day >= ? AND game_id IN (${q})`, `SELECT DISTINCT game_id AS id FROM parties WHERE date >= ? AND game_id IN (${q})`]) {
     try { const { results } = await env.DB.prepare(sql).bind(since, ...want).all(); results.forEach((r) => okIds.add(Number(r.id))); } catch { /* Tabelle fehlt noch */ }
   }
-  try { const { results } = await env.DB.prepare(`SELECT DISTINCT game_id AS id FROM event_picks WHERE game_id IN (${q})`).bind(...want).all(); results.forEach((r) => okIds.add(Number(r.id))); } catch { /* Tabelle fehlt noch */ }
+  for (const sql of [`SELECT DISTINCT game_id AS id FROM event_picks WHERE game_id IN (${q})`, `SELECT DISTINCT game_id AS id FROM wanted WHERE status = 'open' AND game_id IN (${q})`]) {
+    try { const { results } = await env.DB.prepare(sql).bind(...want).all(); results.forEach((r) => okIds.add(Number(r.id))); } catch { /* Tabelle fehlt noch */ }
+  }
   const list = anyId ? want.slice(0, 3) : want.filter((x) => okIds.has(x));
   if (!list.length) return {};
   const { results } = await env.DB.prepare(`SELECT id, data, updated_at FROM game_profiles WHERE id IN (${list.map(() => '?').join(',')})`).bind(...list).all();
@@ -264,4 +266,10 @@ export async function warmCover(env, id) {
   const pending = [];
   await coverResponse(env, { waitUntil: (p) => pending.push(p) }, id, true);
   await Promise.allSettled(pending);
+}
+
+// Höchste Spielerzahl laut BGG (gespeichertes Profil), sonst null. Für die Obergrenze der Mindestzahl.
+export async function bggMaxPlayers(env, gameId) {
+  if (!(gameId > 0)) return null;
+  try { const pr = await env.DB.prepare('SELECT data FROM game_profiles WHERE id = ?1').bind(gameId).first(); const d = pr ? JSON.parse(pr.data) : {}; return d.p2 > 0 ? d.p2 : null; } catch { return null; }
 }
