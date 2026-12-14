@@ -577,7 +577,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .ev-who .field { max-width: 320px; flex: 1 1 220px; }
 .ev-tg { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .ev-tg button { min-height: 36px; padding: 6px 12px; border-radius: 999px; font: 600 13px "Karla", sans-serif; cursor: pointer; background: var(--surface); }
-.ev-list .ev-row > .ev-tg, .ev-list .ev-row > span:last-child { justify-self: end; }
+.ev-list .ev-row > .ev-tg, .ev-list .ev-row > span:empty { justify-self: end; }
 .ev-tg button.ev-int { border: 2px solid var(--evt); color: var(--evt); display: inline-flex; align-items: center; justify-content: center; gap: 0; min-width: 40px; height: 40px; padding: 0 11px; min-height: 40px; }
 .ev-int .ic { font-size: 18px; line-height: 1; }
 .ev-int .lb { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width .25s ease, opacity .2s ease, margin .25s ease; }
@@ -588,7 +588,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .ev-tg button.pl { border: 2px solid var(--play); color: var(--play); }
 .ev-tg button.tc[aria-pressed="true"] { background: var(--teach); color: #fff; }
 .ev-tg button.pl[aria-pressed="true"] { background: var(--play); color: #fff; }
-.ev-list .ev-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto 250px; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.ev-list .ev-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) 250px auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
 .ev-list .ev-row.has-t { box-shadow: inset 5px 0 0 var(--teach); }
 .ev-list .ev-row.has-p:not(.has-t) { box-shadow: inset 5px 0 0 var(--play); }
 .ev-list .th { width: 56px; height: 56px; border-radius: 6px; background: var(--cover); object-fit: contain; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--muted); }
@@ -607,7 +607,9 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .pl-ed { border: 0; background: none; cursor: pointer; padding: 0 4px; font-size: 13px; line-height: 1; color: var(--muted); } .pl-ed:hover { color: var(--fg); } .pl-ed.ok { color: #2f855a; font-weight: 700; }
 .ep-min { display: inline-flex; align-items: center; gap: 6px; } .ep-min input { width: 50px; min-height: 28px; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--fg); font: inherit; }
 .ev-cnts { display: flex; gap: 6px; }
-.ev-cnts .cb { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 74px; padding: 6px 8px 5px; border-radius: 10px; line-height: 1; }
+.ev-cnts .cb { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 100px; padding: 6px 10px 5px 12px; border-radius: 10px; line-height: 1; }
+.ev-cnts .cb .cv { display: flex; flex-direction: column; align-items: flex-start; }
+.ev-cnts .cb i { font-style: normal; font-size: 22px; line-height: 1; }
 .ev-cnts .cb b { font: 400 30px/1 "Bebas Neue", sans-serif; letter-spacing: .02em; }
 .ev-cnts .cb small { font-size: 11px; font-weight: 700; margin-top: 3px; white-space: nowrap; }
 .ev-cnts .cb.t { background: color-mix(in srgb, var(--teach) 14%, transparent); color: var(--teach); box-shadow: inset 0 -3px 0 var(--teach); }
@@ -615,7 +617,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .ev-cnts .cb.z { opacity: .45; box-shadow: none; }
 .ev-sum { font-size: 13px; color: var(--muted); margin-left: 6px; font-weight: 400; }
 .ev-legend .t { color: var(--teach); font-weight: 700; } .ev-legend .p { color: var(--play); font-weight: 700; }
-@media (max-width: 600px) { .ev-list .ev-row { grid-template-columns: 44px minmax(0, 1fr) auto; } .ev-cnts .cb { min-width: 52px; padding: 5px 6px 4px; } .ev-cnts .cb b { font-size: 24px; } .ev-cnts .cb small { font-size: 0; } .ev-cnts .cb small::first-letter { font-size: 13px; } .ev-list .th { width: 44px; height: 44px; } .ev-list .ev-tg { grid-column: 1 / -1; justify-content: flex-start; } .stm-res .ev-tg { grid-column: 1 / -1; justify-content: flex-start; } .stm-res li:has(.ev-tg) { grid-template-columns: 40px minmax(0, 1fr); } }
+@media (max-width: 600px) { .ev-list .ev-row { grid-template-columns: 44px minmax(0, 1fr) auto auto; } .ev-list .ev-row > .ev-cnts { grid-column: 4; grid-row: 1; } .ev-list .ev-row > span:empty { display: none; } .ev-list .ev-row > .ev-tg { grid-column: 3; grid-row: 1; } .ev-list .ev-row > .ev-tg:has(.tc) { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end !important; } .ev-tg button.ev-int { min-width: 36px; height: 36px; min-height: 36px; padding: 0 9px; } .ev-cnts .cb { min-width: 0; gap: 6px; padding: 5px 8px 4px; } .ev-cnts .cb b { font-size: 24px; } .ev-cnts .cb small { display: none; } .ev-cnts .cb i { font-size: 18px; } .ev-list .th { width: 44px; height: 44px; } .ev-list .ev-tg { grid-column: 1 / -1; justify-content: flex-start; } .stm-res .ev-tg { grid-column: 1 / -1; justify-content: flex-start; } .stm-res li:has(.ev-tg) { grid-template-columns: 40px minmax(0, 1fr); } }
 .ev { cursor: pointer; }
 .ev .ev-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .ev .ev-btn { margin-top: 14px; background: #e8891c; color: #111; border: 0; border-radius: 6px; padding: 10px 20px; font: 600 clamp(15px, 1.7cqw, 22px) "Archivo Narrow", sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
@@ -4720,8 +4722,8 @@ function renderEvPage() {
     const pplMore = full ? '' : '<button type="button" class="ev-more" data-eppl="' + esc(x.key) + '" hidden>+0</button>', ppl = parts.join('<span class="ps">·</span>') + (epPplOpen.has(x.key) ? '<button type="button" class="ev-more" data-eppl="' + esc(x.key) + '">' + esc(t.evLess) + '</button>' : '');
     return '<li class="ev-row' + (x.teach.length ? ' has-t' : '') + (x.play.length ? ' has-p' : '') + '">' + thumbHtml({ guest: !g, gameId: x.gameId }, g, nm) +
       '<div><span class="nm">' + esc(nm) + (x.year ? ' <span class="meta">(' + x.year + ')</span>' : '') + (g ? '' : '<span class="src guest">' + esc(t.guestTag) + '</span>') + '</span>' + epCount(x) + (ppl ? '<div class="ev-prow"><div class="ev-ppl' + (full ? ' full' : '') + '">' + ppl + '</div>' + pplMore + '</div>' : '') + (canEdit && plOpen.has('epmin:' + x.key) ? '<button type="button" class="btn ' + (epDelPending === x.key ? 'btn-primary' : 'btn-quiet') + ' ep-del" data-epdel="' + esc(x.key) + '">' + esc(epDelPending === x.key ? t.delConfirm : t.epDel) + '</button>' : '') + '</div>' +
-      '<div class="ev-cnts" aria-label="' + esc(fill(t.evN, { t: x.teach.length, p: x.play.length })) + '"><span class="cb t' + (x.teach.length ? '' : ' z') + '"><b>' + x.teach.length + '</b><small>🎓 ' + esc(t.evCntT) + '</small></span><span class="cb p' + (x.play.length ? '' : ' z') + '"><b>' + x.play.length + '</b><small>🎲 ' + esc(t.evCntP) + '</small></span></div>' +
-      (epData.open ? evRight(x) : '<span></span>') + '</li>';
+      (epData.open ? evRight(x) : '<span></span>') +
+      '<div class="ev-cnts" aria-label="' + esc(fill(t.evN, { t: x.teach.length, p: x.play.length })) + '"><span class="cb t' + (x.teach.length ? '' : ' z') + '"><span class="cv"><b>' + x.teach.length + '</b><small>' + esc(t.evCntT) + '</small></span><i aria-hidden="true">🎓</i></span><span class="cb p' + (x.play.length ? '' : ' z') + '"><span class="cv"><b>' + x.play.length + '</b><small>' + esc(t.evCntP) + '</small></span><i aria-hidden="true">🎲</i></span></div>' + '</li>';
   }).join('');
   epFit();
   $('evQ').placeholder = t.evAddPh;
