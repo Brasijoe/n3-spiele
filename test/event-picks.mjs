@@ -48,3 +48,22 @@ console.log('event picks ok');
   assert.ok(!d.list.find((x) => x.key === key));
   console.log('admin delete ok');
 }
+
+// Nur auf die Liste (ohne Erklären/Spielen), Beschreibung vom Ersteller, Ersteller nimmt Spiel wieder runter.
+{
+  let r = await post({ game: 'Nur Liste', kind: 'add', name: 'Ulla' }, TA);
+  assert.equal(r.s, 200);
+  let g = r.d.list.find((x) => x.game === 'Nur Liste'); assert.ok(g); assert.equal(g.teach.length + g.play.length, 0); assert.equal(g.own, 1);
+  // Jemand anderes klickt spielen und wieder ab: Spiel bleibt auf der Liste.
+  await post({ game: 'Nur Liste', kind: 'play', name: 'Vera' }, TB);
+  r = await post({ game: 'Nur Liste', kind: 'play', on: false, name: 'Vera' }, TB);
+  assert.ok(r.d.list.find((x) => x.key === g.key), 'kept');
+  const PN = async (b, tok) => { const x = await fetch(W + '/note', { method: 'PUT', headers: { 'content-type': 'application/json', 'x-ev-token': tok }, body: JSON.stringify(b) }); return { s: x.status, d: await x.json() }; };
+  assert.equal((await PN({ key: g.key, note: 'fremd', name: 'Vera' }, TB)).s, 403);
+  assert.equal((await PN({ key: g.key, note: 'x'.repeat(201), name: 'Ulla' }, TA)).s, 400);
+  r = await PN({ key: g.key, note: '  Mit   Erweiterung ', name: 'Ulla' }, TA);
+  assert.equal(r.d.list.find((x) => x.key === g.key).note, 'Mit Erweiterung');
+  r = await call('DELETE', null, TA, `?key=${encodeURIComponent(g.key)}&game=1`);
+  assert.ok(!r.d.list.find((x) => x.key === g.key), 'creator removed');
+  console.log('add only + note ok');
+}
