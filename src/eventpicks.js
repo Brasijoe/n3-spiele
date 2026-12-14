@@ -44,7 +44,7 @@ const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart
 // nur dieser Browser kann seine Einträge ändern oder löschen, auch wenn jemand anders denselben Namen eingibt.
 // needName: zum Eintragen braucht es einen Namen (ohne Discord). Alte Einträge nur mit Namen („n:…“) übernimmt der Browser,
 // der diesen Namen als Erstes wieder benutzt.
-async function whoOf(req, env, ip, h, b, needName = true, ev = null) {
+export async function whoOf(req, env, ip, h, b, needName = true, ev = null) {
   if (req.headers.has('x-session')) {
     const u = await h.checkMember(req, env, ip);
     if (!u.err) return { who: 'd' + u.member.discord_id, name: u.member.name };

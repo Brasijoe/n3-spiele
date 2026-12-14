@@ -10,6 +10,7 @@ import { campaignRoute, postDueSessions, tidyCampaigns, linkSessionPlay, linkCam
 import { addWait, removeWait, promoteWaitlist, sweepWaitlists, waitOf } from './waitlist.js';
 import { getBooking, cleanBooking, isMember, canJoin, joinOpenToAll, checkBookingDate, nextStammtische, introOk, INTRO_MIN, guestsPaused } from './booking.js';
 import { eventPicksRoute } from './eventpicks.js';
+import { eventChatRoute } from './eventchat.js';
 import { handleInteraction, registerCommands, ensureCols, stillMember, normCode, codeHash, discordOn, announceParty, syncParty, cancelPartyMessage, berlinToday, channelIds, archiveOldThreads, expireReservations, sweepReservations, refreshOverview, tidyChannel, renameThreads, linkLoggedPlays, warnMinPlayers } from './discord.js';
 
 const enc = new TextEncoder();
@@ -125,6 +126,7 @@ async function route(req, env, ctx, url) {
   if (path.startsWith('/member-games')) { await ensureCols(env); return memberGamesRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin, checkEvent }); }
   if (path.startsWith('/campaigns')) return campaignRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin });
   if (path.startsWith('/votes')) return votesRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, onVote: () => syncVotePoll(env), postLink: () => votePostLink(env) });
+  if (path.startsWith('/event-chat')) return eventChatRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin });
   if (path.startsWith('/event-picks')) return eventPicksRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin });
   if (path.startsWith('/wanted')) { await ensureCols(env); return wantedRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin }); }
   if (path === '/my' && m === 'GET') {
