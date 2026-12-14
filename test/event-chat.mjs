@@ -3,7 +3,7 @@ import http from 'node:http';
 import assert from 'node:assert/strict';
 const W = 'http://localhost:8799/api', EV = '/event-chat/tmn-2027';
 const USERS = { 555: { username: 'eva_x', global_name: 'Eva', nick: null, roles: ['777'] } };
-const thread = [], calls = []; let n = 100, cur = '555';
+const thread = [], calls = []; let n = 100, cur = '555', gone = false;
 const push = (m) => { thread.unshift({ id: String(++n), type: 0, timestamp: new Date().toISOString(), attachments: [], mentions: [], ...m }); };
 http.createServer((req, res) => {
   let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
@@ -18,9 +18,11 @@ http.createServer((req, res) => {
     const j = b ? JSON.parse(b) : null; calls.push({ m: req.method, p: u.pathname + u.search, b: j });
     if (req.method === 'GET' && u.pathname === '/channels/T900/messages') return out(thread.slice(0, Number(u.searchParams.get('limit')) || 50));
     if (req.method === 'POST' && u.pathname === '/channels/CH1/messages') return out({ id: String(900 + calls.filter((c) => c.p === '/channels/CH1/messages' && c.m === 'POST').length - 1) });
+    if (req.method === 'GET' && u.pathname === '/channels/T900') return gone ? out({ code: 10003 }, 404) : out({ id: 'T900' });
+    if (req.method === 'PUT' && u.pathname.startsWith('/channels/T900/thread-members/')) { res.writeHead(204); return res.end(); }
     if (req.method === 'PATCH' && u.pathname === '/channels/T900') return out({ id: 'T900' });
     if (req.method === 'DELETE' && u.pathname.startsWith('/channels/CH1/messages/')) { res.writeHead(204); return res.end(); }
-    if (req.method === 'POST' && u.pathname === '/channels/CH1/messages/900/threads') return out({ id: 'T900' });
+    if (req.method === 'POST' && /^\/channels\/CH1\/messages\/\d+\/threads$/.test(u.pathname)) { gone = false; return out({ id: 'T900' }); }
     if (req.method === 'POST' && u.pathname === '/channels/T900/messages') { push({ author: { id: 'BOT', bot: true }, content: j.content }); return out({ id: thread[0].id }); }
     if (req.method === 'DELETE' && (m = u.pathname.match(/^\/channels\/T900\/messages\/(\d+)$/))) { const i = thread.findIndex((x) => x.id === m[1]); if (i < 0) return out({}, 404); thread.splice(i, 1); res.writeHead(204); return res.end(); }
     out({}, 404);
@@ -44,6 +46,10 @@ assert.match(rp.b.content, /Zum Chat: <#T900>/);
 assert.ok(calls.some((c) => c.m === 'PATCH' && c.p === '/channels/T900' && c.b.archived === false));
 assert.equal((await call('POST', EV + '/repost', ADM)).s, 200);
 assert.ok(calls.some((c) => c.m === 'DELETE' && c.p === '/channels/CH1/messages/901'), 'old repost deleted');
+// Thread in Discord gelöscht: Neu-Posten legt ihn neu an.
+gone = true;
+assert.equal((await call('POST', EV + '/repost', ADM)).s, 200);
+assert.equal(calls.filter((c) => c.p.endsWith('/threads')).length, 2, 'thread recreated');
 thread.length = 0;
 
 // Schreiben von der Webseite: Name nötig, landet im Thread als „**Name** (Web): …“ ohne Erwähnungen.
