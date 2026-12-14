@@ -14,16 +14,19 @@ let tableOk = false;
 export async function ensureEventPicks(env) {
   if (tableOk) return;
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS event_picks (event TEXT NOT NULL, game_key TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, teach INTEGER NOT NULL DEFAULT 0, play INTEGER NOT NULL DEFAULT 0, game TEXT NOT NULL, game_id INTEGER, year INTEGER, created_at TEXT NOT NULL, PRIMARY KEY (event, game_key, who))').run();
+  // Je Spiel: wer es eingetragen hat (darf die Mindestzahl ändern) und die geänderte Mindestzahl (sonst gilt die BGG-Angabe).
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS event_games (event TEXT NOT NULL, game_key TEXT NOT NULL, who TEXT NOT NULL, min_players INTEGER, created_at TEXT NOT NULL, PRIMARY KEY (event, game_key))').run();
   tableOk = true;
 }
 
 // Liste je Spiel: wer erklären kann, wer mitspielen will. Meiste Einträge zuerst, sonst wer zuerst eingetragen wurde.
 export async function pickList(env, ev) {
   const { results } = await env.DB.prepare('SELECT * FROM event_picks WHERE event = ?1 ORDER BY created_at').bind(ev).all();
-  const by = new Map();
+  const by = new Map(), meta = new Map();
+  for (const r of (await env.DB.prepare('SELECT game_key, who, min_players FROM event_games WHERE event = ?1').bind(ev).all()).results) meta.set(r.game_key, r);
   for (const r of results) {
     let x = by.get(r.game_key);
-    if (!x) by.set(r.game_key, (x = { key: r.game_key, gameId: r.game_id, game: r.game, year: r.year, teach: [], play: [], first: r.created_at }));
+    if (!x) by.set(r.game_key, (x = { key: r.game_key, gameId: r.game_id, game: r.game, year: r.year, teach: [], play: [], first: r.created_at, min: (meta.get(r.game_key) || {}).min_players || null, creator: (meta.get(r.game_key) || {}).who || '' }));
     const p = { name: r.name, me: r.who };
     if (r.teach) x.teach.push(p);
     if (r.play) x.play.push(p);
@@ -31,7 +34,7 @@ export async function pickList(env, ev) {
   return [...by.values()].sort((a, b) => (b.teach.length + b.play.length) - (a.teach.length + a.play.length) || a.first.localeCompare(b.first));
 }
 // Für die Ausgabe: „who“ nur als Merkmal „das bin ich“ (Discord-IDs nicht öffentlich ausgeben).
-const publicList = (list, who) => list.map(({ first, ...x }) => ({ ...x, teach: x.teach.map((p) => ({ name: p.name, ...(p.me === who ? { me: 1 } : {}) })), play: x.play.map((p) => ({ name: p.name, ...(p.me === who ? { me: 1 } : {}) })) }));
+const publicList = (list, who) => list.map(({ first, creator, ...x }) => ({ ...x, ...(creator && creator === who ? { own: 1 } : {}), teach: x.teach.map((p) => ({ name: p.name, ...(p.me === who ? { me: 1 } : {}) })), play: x.play.map((p) => ({ name: p.name, ...(p.me === who ? { me: 1 } : {}) })) }));
 
 async function whoOf(req, env, ip, h, b) {
   if (req.headers.has('x-session')) {
@@ -45,12 +48,30 @@ async function whoOf(req, env, ip, h, b) {
 
 // Routen /event-picks…; null, wenn der Pfad nicht passt. h = Hilfsfunktionen aus index.js.
 export async function eventPicksRoute(req, env, ctx, path, m, ip, h) {
-  const mm = path.match(/^\/event-picks\/([a-z0-9-]{1,40})$/);
+  const mm = path.match(/^\/event-picks\/([a-z0-9-]{1,40})(\/min)?$/);
   if (!mm) return null;
   const { json, fail, body, allow } = h;
   const ev = EVENTS.find((e) => e.id === mm[1]); if (!ev) return fail(404, 'not_found');
   await ensureEventPicks(env);
   const open = today() <= ev.openUntil;
+  if (mm[2]) {
+    // Mindestzahl ändern: nur wer das Spiel eingetragen hat; 1 bis BGG-Maximum (leer = BGG-Angabe).
+    if (m !== 'PUT') return fail(405, 'method_not_allowed');
+    if (!open) return fail(409, 'closed');
+    if (!(await allow(env, 'evpick:' + ip, 120, 600))) return fail(429, 'rate_limited');
+    const b = await body(req);
+    const w = await whoOf(req, env, ip, h, b); if (w.err) return fail(400, w.err);
+    const key = str(b.key, 140), row = await env.DB.prepare('SELECT who FROM event_games WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).first();
+    if (!row) return fail(404, 'not_found');
+    if (row.who !== w.who) return fail(403, 'not_creator');
+    const min = b.min === null || b.min === '' ? null : int(b.min);
+    let max = 99;
+    if (/^\d+$/.test(key)) { const pr = await env.DB.prepare('SELECT data FROM game_profiles WHERE id = ?1').bind(Number(key)).first().catch(() => null); try { const d = pr ? JSON.parse(pr.data) : {}; if (d.p2 > 0) max = d.p2; } catch { /* egal */ } }
+    const cmax = int(b.max); if (cmax > 0 && cmax < max) max = cmax;
+    if (min != null && !(min >= 1 && min <= max)) return json({ error: 'bad_min', max }, 400);
+    await env.DB.prepare('UPDATE event_games SET min_players = ?3 WHERE event = ?1 AND game_key = ?2').bind(ev.id, key, min).run();
+    return json({ event: ev, open, list: publicList(await pickList(env, ev.id), w.who) });
+  }
   if (m === 'GET') {
     // Eigene Einträge markieren: mit Discord-Sitzung über die ID, sonst über den Namen (?name=).
     let who = '';
@@ -58,6 +79,16 @@ export async function eventPicksRoute(req, env, ctx, path, m, ip, h) {
     const nm = str(new URL(req.url).searchParams.get('name'), 40).replace(/\s+/g, ' ');
     if (!who && nm.length >= 2) who = 'n:' + nm.toLowerCase();
     return json({ event: ev, open, list: publicList(await pickList(env, ev.id), who) });
+  }
+  if (m === 'DELETE') {
+    // Admin: ein Spiel ganz aus der Liste nehmen (?key=) oder nur den Eintrag einer Person (&name=).
+    if (!(await h.isAdmin(req, env, ip))) return fail(403, 'forbidden');
+    const u = new URL(req.url), key = str(u.searchParams.get('key'), 140), nm = str(u.searchParams.get('name'), 40);
+    if (!key) return fail(400, 'invalid');
+    if (nm) await env.DB.prepare('DELETE FROM event_picks WHERE event = ?1 AND game_key = ?2 AND name = ?3').bind(ev.id, key, nm).run();
+    else await env.DB.prepare('DELETE FROM event_picks WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).run();
+    if (!(await env.DB.prepare('SELECT 1 FROM event_picks WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).first())) await env.DB.prepare('DELETE FROM event_games WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).run();
+    return json({ event: ev, open, list: publicList(await pickList(env, ev.id), '') });
   }
   if (m === 'POST') {
     if (!open) return fail(409, 'closed');
@@ -72,10 +103,15 @@ export async function eventPicksRoute(req, env, ctx, path, m, ip, h) {
     const on = b.on !== false ? 1 : 0, key = keyOf(gameId || 0, game);
     const row = await env.DB.prepare('SELECT teach, play FROM event_picks WHERE event = ?1 AND game_key = ?2 AND who = ?3').bind(ev.id, key, w.who).first();
     const teach = kind === 'teach' ? on : row ? row.teach : 0, play = kind === 'play' ? on : row ? row.play : 0;
-    if (!teach && !play) await env.DB.prepare('DELETE FROM event_picks WHERE event = ?1 AND game_key = ?2 AND who = ?3').bind(ev.id, key, w.who).run();
+    if (!teach && !play) {
+      await env.DB.prepare('DELETE FROM event_picks WHERE event = ?1 AND game_key = ?2 AND who = ?3').bind(ev.id, key, w.who).run();
+      // Niemand mehr dabei: Spiel ganz entfernen (wer es neu einträgt, wird der neue Ersteller).
+      if (!(await env.DB.prepare('SELECT 1 FROM event_picks WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).first())) await env.DB.prepare('DELETE FROM event_games WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).run();
+    }
     else if (row) await env.DB.prepare('UPDATE event_picks SET teach = ?4, play = ?5, name = ?6 WHERE event = ?1 AND game_key = ?2 AND who = ?3').bind(ev.id, key, w.who, teach, play, w.name).run();
     else await env.DB.prepare('INSERT INTO event_picks(event, game_key, who, name, teach, play, game, game_id, year, created_at) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)')
       .bind(ev.id, key, w.who, w.name, teach, play, game, gameId || null, int(b.year), new Date().toISOString()).run();
+    if (teach || play) await env.DB.prepare('INSERT INTO event_games(event, game_key, who, created_at) VALUES(?1,?2,?3,?4) ON CONFLICT(event, game_key) DO NOTHING').bind(ev.id, key, w.who, new Date().toISOString()).run();
     return json({ event: ev, open, list: publicList(await pickList(env, ev.id), w.who) });
   }
   return fail(405, 'method_not_allowed');

@@ -14,6 +14,8 @@ export async function ensureVotes(env) {
   if (tableOk) return;
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS votes (day TEXT NOT NULL, game_key TEXT NOT NULL, discord_id TEXT NOT NULL, name TEXT NOT NULL, game TEXT NOT NULL, game_id INTEGER, year INTEGER, mem INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, PRIMARY KEY (day, game_key, discord_id))').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS votes_user ON votes(discord_id, day)').run();
+  // „Kann ich erklären“: unabhängig von den Stimmen (zählt nicht zum Limit, nicht für die Rangliste).
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS vote_teach (day TEXT NOT NULL, game_key TEXT NOT NULL, discord_id TEXT NOT NULL, name TEXT NOT NULL, game TEXT NOT NULL, game_id INTEGER, year INTEGER, mem INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, PRIMARY KEY (day, game_key, discord_id))').run();
   tableOk = true;
 }
 
@@ -88,8 +90,23 @@ export async function myLocked(env, discordId) { const day = await voteDay(env);
 // Nächtlich: Stimmen vergangener Stammtische löschen.
 export async function expireVotes(env) {
   await ensureVotes(env);
+  await env.DB.prepare('DELETE FROM vote_teach WHERE day < ?1').bind(berlinToday()).run();
   const r = await env.DB.prepare('DELETE FROM votes WHERE day < ?1').bind(berlinToday()).run();
   return r.meta.changes || 0;
+}
+
+// Liste für die Webseite: Stimmen plus „kann erklären“ (Namen, eigene markiert); Spiele nur mit Erklärenden hinten dran.
+async function webList(env, day, did) {
+  const list = await voteList(env, day);
+  if (!day) return list;
+  const { results } = await env.DB.prepare('SELECT * FROM vote_teach WHERE day = ?1 ORDER BY created_at').bind(day).all();
+  const by = new Map(list.map((x) => [x.key, Object.assign(x, { teach: [] })]));
+  for (const r of results) {
+    let x = by.get(r.game_key);
+    if (!x) { x = { key: r.game_key, gameId: r.game_id, game: r.game, year: r.year, mem: !!r.mem, names: [], auto: 0, n: 0, teach: [] }; by.set(r.game_key, x); list.push(x); }
+    x.teach.push({ name: r.name, ...(did && r.discord_id === did ? { me: 1 } : {}) });
+  }
+  return list;
 }
 
 // Routen /votes…; null, wenn der Pfad nicht passt. h = Hilfsfunktionen aus index.js.
@@ -100,7 +117,22 @@ export async function votesRoute(req, env, ctx, path, m, ip, h) {
   if (path === '/votes' && m === 'GET') {
     const day = await voteDay(env);
     let post = null; try { post = h.postLink ? await h.postLink() : null; } catch { /* egal */ }
-    return json({ day, max: VOTE_MAX, list: await voteList(env, day), post: post && post.day === day ? post.url : '' });
+    let did = '';
+    if (req.headers.has('x-session')) { const u = await checkMember(req, env, ip); if (!u.err) did = u.member.discord_id; }
+    return json({ day, max: VOTE_MAX, list: await webList(env, day, did), post: post && post.day === day ? post.url : '' });
+  }
+  if (path === '/votes/teach' && m === 'POST') {
+    const u = await checkMember(req, env, ip); if (u.err) return fail(u.err === 'rate_limited' ? 429 : 403, u.err);
+    if (!(await allow(env, 'vote:' + u.member.discord_id, 60, 600))) return fail(429, 'rate_limited');
+    const day = await voteDay(env); if (!day) return fail(409, 'no_stammtisch');
+    const b = await body(req);
+    const game = str(b.game, 120), gameId = int(b.gameId);
+    if (!game || (gameId != null && !(gameId > 0))) return fail(400, 'invalid');
+    const did = u.member.discord_id, key = keyOf(gameId || 0, game);
+    if (b.on === false) await env.DB.prepare('DELETE FROM vote_teach WHERE day = ?1 AND game_key = ?2 AND discord_id = ?3').bind(day, key, did).run();
+    else await env.DB.prepare('INSERT INTO vote_teach(day, game_key, discord_id, name, game, game_id, year, mem, created_at) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9) ON CONFLICT(day, game_key, discord_id) DO NOTHING')
+      .bind(day, key, did, u.member.name, game, gameId || null, int(b.year), b.mem ? 1 : 0, new Date().toISOString()).run();
+    return json({ day, max: VOTE_MAX, list: await webList(env, day, did), mine: await myVotes(env, did), locked: await myLocked(env, did) });
   }
   if (path === '/votes' && m === 'POST') {
     const u = await checkMember(req, env, ip); if (u.err) return fail(u.err === 'rate_limited' ? 429 : 403, u.err);
@@ -114,7 +146,7 @@ export async function votesRoute(req, env, ctx, path, m, ip, h) {
     if (res === 'vote_limit') return json({ error: 'vote_limit', max: VOTE_MAX }, 409);
     if (res === 'in_round') return json({ error: 'in_round' }, 409);
     if (h.onVote) ctx.waitUntil(h.onVote().catch((e) => console.log('vote post refresh failed', e && e.message)));
-    return json({ day, max: VOTE_MAX, list: await voteList(env, day), mine: await myVotes(env, did), locked: await myLocked(env, did) });
+    return json({ day, max: VOTE_MAX, list: await webList(env, day, did), mine: await myVotes(env, did), locked: await myLocked(env, did) });
   }
   return fail(404, 'not_found');
 }

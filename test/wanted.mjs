@@ -66,6 +66,11 @@ assert.deepEqual(m.components[0].components.map((b) => b.custom_id), [`wantr:${w
 r = await call('POST', '/wanted', fritz, { gameId: 999999, game: 'Testspiel X' }); const d = await r.json(); assert.equal(d.error, 'already_wanted'); assert.equal(d.id, w1.id);
 let list = await (await fetch(W + '/wanted')).json(); assert.equal(list.length, 1); assert.equal(list[0].by, 'Eva vom Server'); assert.equal(list[0].req_discord, undefined);
 assert.deepEqual((await (await call('GET', '/my', eva)).json()).wanted, [w1.id]);
+// Mindestzahl: nur die suchende Person, nie über dem (gemeldeten) BGG-Maximum.
+r = await call('PUT', `/wanted/${w1.id}/min`, fritz, { min: 3 }); assert.equal((await r.json()).error, 'not_creator');
+r = await call('PUT', `/wanted/${w1.id}/min`, eva, { min: 6, max: 5 }); assert.equal(r.status, 400); assert.equal((await r.json()).max, 5);
+r = await call('PUT', `/wanted/${w1.id}/min`, eva, { min: 3, max: 5 }); assert.equal((await r.json()).min, 3);
+assert.equal((await (await fetch(W + '/wanted')).json())[0].min, 3);
 console.log('post wanted ok');
 
 // „Will auch mitspielen“: Webseite (Gast, ohne Mitgliederrolle) und Discord (Hans)
@@ -86,6 +91,7 @@ x = await submit({ datum: 'quatsch', uhrzeit: '18:00', plaetze: '4' }); assert.m
 x = await submit({ datum: wedTxt, uhrzeit: '19:30', plaetze: '4' }); assert.equal(x.type, 7, JSON.stringify(x)); assert.match(x.data.content, /Fritz\*\* hat \*\*Testspiel X/);
 await wait();
 const party = (await (await fetch(W + '/parties')).json())[0];
+assert.equal(party.minPlayers ?? party.min, 3, 'min from wanted');
 assert.equal(party.host, 'Fritz'); assert.equal(party.date, wed); assert.equal(party.time, '19:30');
 // Gast hat keine Mitgliederrolle und Mittwoch ist kein Stammtisch: nicht eingetragen, aber erwähnt
 assert.deepEqual(Object.values(party.attendees).map((a) => a.name).sort(), ['Eva vom Server', 'Hans']);

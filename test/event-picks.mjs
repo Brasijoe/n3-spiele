@@ -15,3 +15,17 @@ assert.equal(az.teach.length, 1); assert.equal(az.play.length, 2);
 assert.ok(az.teach[0].me && az.play.find((p) => p.name === 'anna').me && !az.play.find((p) => p.name === 'Bob').me);
 assert.equal((await fetch('http://localhost:8799/api/event-picks/nope')).status, 404);
 console.log('event picks ok');
+
+// Admin löscht Einträge (einzelne Person oder ganzes Spiel)
+{
+  const ev = 'tmn-2027', A = { 'content-type': 'application/json', 'x-admin-token': 'test-admin-pw' };
+  const post = (o) => fetch(`http://localhost:8799/api/event-picks/${ev}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }).then((r) => r.json());
+  let d = await post({ game: 'Löschtest', kind: 'play', name: 'Ulla' }); await post({ game: 'Löschtest', kind: 'teach', name: 'Vera' });
+  const key = d.list.find((x) => x.game === 'Löschtest').key;
+  let r = await fetch(`http://localhost:8799/api/event-picks/${ev}?key=${encodeURIComponent(key)}`, { method: 'DELETE' }); assert.equal(r.status, 403);
+  r = await fetch(`http://localhost:8799/api/event-picks/${ev}?key=${encodeURIComponent(key)}&name=Ulla`, { method: 'DELETE', headers: A }); d = await r.json();
+  let g = d.list.find((x) => x.key === key); assert.equal(g.play.length, 0); assert.equal(g.teach.length, 1);
+  d = await (await fetch(`http://localhost:8799/api/event-picks/${ev}?key=${encodeURIComponent(key)}`, { method: 'DELETE', headers: A })).json();
+  assert.ok(!d.list.find((x) => x.key === key));
+  console.log('admin delete ok');
+}

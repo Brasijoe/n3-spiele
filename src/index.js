@@ -110,7 +110,7 @@ const NOTE_MAX = 500;
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s));
 
 const playOut = (r) => ({ id: r.id, gameId: r.game_id, game: r.game, guest: !!r.guest, year: r.year, date: r.date, players: r.players, winner: r.winner, note: r.note, duration: r.duration, firstPlay: !!r.first_play, loggedBy: r.logged_by || '', via: r.via || '', names: r.names || '', createdAt: r.created_at });
-const partyOut = (r) => ({ id: r.id, gameId: r.game_id, game: r.game, guest: !!r.guest, year: r.year, date: r.date, time: r.time, seats: r.seats, minPlayers: r.min_players || null, host: r.host, note: r.note, attendees: JSON.parse(r.attendees || '{}'), waitlist: waitOf(r).map((e) => ({ k: e.k, name: e.name, at: e.at, ...(e.did ? { did: 1 } : {}) })), playId: r.play_id, event: r.event_name || '', createdAt: r.created_at });
+const partyOut = (r) => ({ id: r.id, gameId: r.game_id, game: r.game, guest: !!r.guest, year: r.year, date: r.date, time: r.time, seats: r.seats, minPlayers: r.min_players || null, hostTeach: !!r.host_teach, host: r.host, note: r.note, attendees: JSON.parse(r.attendees || '{}'), waitlist: waitOf(r).map((e) => ({ k: e.k, name: e.name, at: e.at, ...(e.did ? { did: 1 } : {}) })), playId: r.play_id, event: r.event_name || '', createdAt: r.created_at });
 
 // Discord-Aktualisierungen laufen im Hintergrund; Fehler dürfen die Webseite nie stören.
 const bg = (ctx, p) => ctx.waitUntil(p.catch((e) => console.log('discord sync failed', e && e.message)));
@@ -125,7 +125,7 @@ async function route(req, env, ctx, url) {
   if (path.startsWith('/member-games')) { await ensureCols(env); return memberGamesRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin, checkEvent }); }
   if (path.startsWith('/campaigns')) return campaignRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin });
   if (path.startsWith('/votes')) return votesRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, onVote: () => syncVotePoll(env), postLink: () => votePostLink(env) });
-  if (path.startsWith('/event-picks')) return eventPicksRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember });
+  if (path.startsWith('/event-picks')) return eventPicksRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin });
   if (path.startsWith('/wanted')) { await ensureCols(env); return wantedRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin }); }
   if (path === '/my' && m === 'GET') {
     // Eigene Partien und Runden (für die Bearbeiten-Knöpfe); ohne Anmeldung leer.
@@ -325,6 +325,28 @@ async function route(req, env, ctx, url) {
     const who = await ownerOrAdmin(req, env, ip, row.host_discord); if (who.err) return fail(status(who.err), who.err);
     await expireReservations(env, row, true);
     await promoteWaitlist(env, g[1], ctx);
+    if (discordOn(env)) bg(ctx, syncParty(env, g[1]));
+    return json({ ok: true });
+  }
+  if ((g = path.match(/^\/parties\/([\w-]+)\/teach$/)) && m === 'POST') {
+    // „Kann ich erklären“ in einer Runde: Gastgeber (Host-Schlüssel oder Discord) oder Mitspieler (eigener Schlüssel bzw. Discord).
+    if (!(await allow(env, 'teach:' + ip, 60, 600))) return fail(429, 'rate_limited');
+    await ensureCols(env);
+    const b = await body(req), on = b.on !== false;
+    const row = await env.DB.prepare('SELECT host_key_hash, host_discord, attendees FROM parties WHERE id = ?1').bind(g[1]).first();
+    if (!row) return fail(404, 'not_found');
+    const hk = req.headers.get('x-host-key') || '';
+    let host = !!(hk && safeEq(await sha256(hk), row.host_key_hash)), did = null;
+    if (req.headers.get('x-session') || req.headers.get('x-member-code')) { const u = await checkMember(req, env, ip); if (!u.err) did = u.member.discord_id; }
+    if (!host && did && row.host_discord === did) host = true;
+    if (host) await env.DB.prepare('UPDATE parties SET host_teach = ?1 WHERE id = ?2').bind(on ? 1 : 0, g[1]).run();
+    else {
+      const att = JSON.parse(row.attendees || '{}');
+      let key = str(b.key, 32);
+      if (did && att['d' + did]) key = 'd' + did;
+      if (!KEY_RE.test(key) || !att[key] || att[key].out) return fail(403, 'forbidden');
+      await env.DB.prepare(`UPDATE parties SET attendees = json_set(attendees, '$.' || ?1 || '.teach', ?2) WHERE id = ?3`).bind(key, on ? 1 : 0, g[1]).run();
+    }
     if (discordOn(env)) bg(ctx, syncParty(env, g[1]));
     return json({ ok: true });
   }
@@ -539,6 +561,12 @@ async function route(req, env, ctx, url) {
     const ids = String(url.searchParams.get('ids') || '').split(',');
     const fetchMax = (await allow(env, 'profiles:' + ip, 30, 60)) ? 20 : 0;
     const r = json({ profiles: await guestProfiles(env, ids, fetchMax) }); r.headers.set('cache-control', 'no-store'); return r;
+  }
+  if ((g = path.match(/^\/games\/players\/(\d+)$/)) && m === 'GET') {
+    // Spielerzahl (min/max) eines beliebigen BGG-Spiels, z. B. für ein Gastspiel im Runden-Formular; gemerkt in game_profiles.
+    if (!(await allow(env, 'players:' + ip, 20, 60))) return fail(429, 'rate_limited');
+    const d = (await guestProfiles(env, [g[1]], 1, true))[g[1]] || {};
+    const r = json({ p1: d.p1 || null, p2: d.p2 || null }); r.headers.set('cache-control', 'public, max-age=86400'); return r;
   }
   if ((g = path.match(/^\/cover\/(\d+)(-big)?(?:\.\w+)?$/)) && m === 'GET') {
     if (!(await allow(env, 'cover:' + ip, 120, 60))) return fail(429, 'rate_limited');
