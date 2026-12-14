@@ -116,7 +116,7 @@ export function view(r, env = {}) {
   const att = JSON.parse(r.attendees || '{}'), now = new Date().toISOString();
   // Reservierte Plätze (Runde aus „Hat jemand …?“): zählen als belegt, bis bestätigt, abgesagt, abgelaufen oder freigegeben.
   const live = Object.entries(att).filter(([, a]) => !a.out && !resExpired(a, now));
-  const tag = ([k, a]) => (/^d\d{5,}$/.test(k) ? `<@${k.slice(1)}>` : a.name);
+  const tag = ([k, a]) => (/^d\d{5,}$/.test(k) ? `<@${k.slice(1)}>` : a.name) + (a.teach ? ' 🎓' : '');
   const people = live.filter(([, a]) => !a.res).map(tag);
   const reserved = live.filter(([, a]) => a.res).map((e) => `${tag(e)} (${e[1].until ? 'bis ' + berlinTime(e[1].until) : 'bis zur Bestätigung'})`);
   const taken = live.length + 1, free = Math.max(0, r.seats - taken);
@@ -125,7 +125,7 @@ export function view(r, env = {}) {
   const gameTxt = r.game + (r.year ? ` (${r.year})` : '');
   // Klare Felder statt langer Textzeile: Feldnamen fett, Werte normal, keine Leerräume.
   const bar = '🟧'.repeat(Math.min(taken, r.seats)) + '⬜'.repeat(Math.max(0, r.seats - taken));
-  const dabei = [`👑 ${hostTxt}`, ...people.map((x) => '🙋 ' + x), ...(logged ? [] : reserved.map((x) => '⏳ ' + x + ' – reserviert'))].join('\n').slice(0, 1000);
+  const dabei = [`👑 ${hostTxt}${r.host_teach ? ' 🎓' : ''}`, ...people.map((x) => '🙋 ' + x), ...(logged ? [] : reserved.map((x) => '⏳ ' + x + ' – reserviert'))].join('\n').slice(0, 1000);
   // Warteliste: wer nachrückt, sobald ein Platz frei wird (Reihenfolge der Anmeldung).
   const wl = logged ? [] : waitOf(r);
   const wlTxt = wl.map((e, n) => `${n + 1}. ${/^d\d{5,}$/.test(e.k) ? `<@${e.k.slice(1)}>` : e.did ? `<@${e.did}>` : e.name}`).join('\n').slice(0, 1000);
@@ -567,6 +567,8 @@ export async function ensureCols(env) {
   if (!have.has('min_warn')) await env.DB.prepare('ALTER TABLE parties ADD COLUMN min_warn TEXT').run();
   // Warteliste für volle Runden: JSON [{k, name, did?, at}] (siehe waitlist.js).
   if (!have.has('waitlist')) await env.DB.prepare('ALTER TABLE parties ADD COLUMN waitlist TEXT').run();
+  // Gastgeber kann das Spiel erklären (Mitspieler: Feld teach im attendees-JSON).
+  if (!have.has('host_teach')) await env.DB.prepare('ALTER TABLE parties ADD COLUMN host_teach INTEGER').run();
   // Spiele, die Mitglieder selbst besitzen (Besitzer = Discord-Name, mit Zustimmung), und Anfragen „Bitte mitbringen“.
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS member_games (id TEXT PRIMARY KEY, discord_id TEXT NOT NULL, game_id INTEGER, game TEXT NOT NULL, year INTEGER, note TEXT NOT NULL DEFAULT \'\', data TEXT, consent_at TEXT NOT NULL, created_at TEXT NOT NULL)').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS member_games_owner ON member_games(discord_id)').run();

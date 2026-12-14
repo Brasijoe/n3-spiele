@@ -179,7 +179,7 @@ async function ensureProfiles(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS game_profiles (id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL)').run();
   profOk = true;
 }
-export async function guestProfiles(env, ids, fetchMax = 20) {
+export async function guestProfiles(env, ids, fetchMax = 20, anyId = false) {
   await ensureProfiles(env);
   const want = [...new Set(ids.map(Number).filter((x) => Number.isInteger(x) && x > 0))].slice(0, 60);
   if (!want.length) return {};
@@ -188,24 +188,26 @@ export async function guestProfiles(env, ids, fetchMax = 20) {
   for (const sql of [`SELECT DISTINCT game_id AS id FROM votes WHERE day >= ? AND game_id IN (${q})`, `SELECT DISTINCT game_id AS id FROM parties WHERE date >= ? AND game_id IN (${q})`]) {
     try { const { results } = await env.DB.prepare(sql).bind(since, ...want).all(); results.forEach((r) => okIds.add(Number(r.id))); } catch { /* Tabelle fehlt noch */ }
   }
-  const list = want.filter((x) => okIds.has(x));
+  try { const { results } = await env.DB.prepare(`SELECT DISTINCT game_id AS id FROM event_picks WHERE game_id IN (${q})`).bind(...want).all(); results.forEach((r) => okIds.add(Number(r.id))); } catch { /* Tabelle fehlt noch */ }
+  const list = anyId ? want.slice(0, 3) : want.filter((x) => okIds.has(x));
   if (!list.length) return {};
   const { results } = await env.DB.prepare(`SELECT id, data, updated_at FROM game_profiles WHERE id IN (${list.map(() => '?').join(',')})`).bind(...list).all();
   const have = new Map(results.map((r) => [Number(r.id), r])), old = new Date(Date.now() - 30 * 864e5).toISOString();
-  const missing = list.filter((x) => !have.has(x) || have.get(x).updated_at < old).slice(0, fetchMax);
+  // Ohne Spielerzahl (ältere Einträge) gilt ein Profil als veraltet.
+  const missing = list.filter((x) => !have.has(x) || have.get(x).updated_at < old || !/"p2"/.test(have.get(x).data || '')).slice(0, fetchMax);
   if (missing.length && env.BGG_TOKEN) {
     try {
       const games = await Promise.race([fetchThings(env, missing, 2), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000))]);
       const got = new Map(games.map((g) => [g.id, g])), now = new Date().toISOString();
       for (const id of missing) {
-        const g = got.get(id), d = g ? JSON.stringify({ r: g.r, w: g.w, u: g.u, rec: g.rec, t1: g.t1, t2: g.t2, ld: g.ld }) : '{}';
+        const g = got.get(id), d = g ? JSON.stringify({ r: g.r, w: g.w, u: g.u, rec: g.rec, t1: g.t1, t2: g.t2, ld: g.ld, p1: g.p1, p2: g.p2 }) : '{}';
         await env.DB.prepare('INSERT OR REPLACE INTO game_profiles(id, data, updated_at) VALUES(?1, ?2, ?3)').bind(id, d, now).run();
         have.set(id, { id, data: d });
       }
     } catch (e) { console.log('guest profiles failed', e.code || e.message); }
   }
   const out = {};
-  for (const [id, r] of have) { const d = JSON.parse(r.data); if (d && d.r > 0) out[id] = d; }
+  for (const [id, r] of have) { const d = JSON.parse(r.data); if (d && (d.r > 0 || d.p2 > 0)) out[id] = d; }
   return out;
 }
 

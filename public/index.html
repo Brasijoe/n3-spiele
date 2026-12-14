@@ -574,6 +574,11 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .ev-ppl .t { background: var(--teach-soft); color: var(--teach); border: 1px solid var(--teach); }
 .ev-ppl .p { background: var(--play-soft); color: var(--play); border: 1px solid var(--play); }
 .ev-ppl .me { font-weight: 700; }
+.pill.teach { background: var(--teach-soft); color: var(--teach); border-color: var(--teach); font-weight: 700; }
+.btn-teach { border: 2px solid var(--teach); color: var(--teach); background: var(--surface); }
+.btn-teach[aria-pressed="true"] { background: var(--teach); color: #fff; }
+.ep-cnt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.ep-min { display: inline-flex; align-items: center; gap: 6px; } .ep-min input { width: 64px; min-height: 30px; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--fg); font: inherit; }
 .ev-sum { font-size: 13px; color: var(--muted); margin-left: 6px; font-weight: 400; }
 .ev-legend .t { color: var(--teach); font-weight: 700; } .ev-legend .p { color: var(--play); font-weight: 700; }
 @media (max-width: 600px) { .ev-list .ev-row { grid-template-columns: 44px minmax(0, 1fr); } .ev-list .th { width: 44px; height: 44px; } .ev-list .ev-tg { grid-column: 1 / -1; justify-content: flex-start; } .stm-res .ev-tg { grid-column: 1 / -1; justify-content: flex-start; } .stm-res li:has(.ev-tg) { grid-template-columns: 40px minmax(0, 1fr); } }
@@ -643,11 +648,14 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 @media (max-width: 560px) { .stm-list.stm-plan .vt-row .acts { grid-template-columns: 156px minmax(0, 1fr); } }
 @media (max-width: 400px) { .stm-list.stm-plan .vt-row .acts { grid-template-columns: 130px minmax(0, 1fr); } }
 /* Feste Spalten: 👍 und Knopf stehen in allen Zeilen genau untereinander, Knöpfe gleich breit. */
-.stm-list .vt-row .acts { display: grid; grid-template-columns: 156px 64px 190px; gap: 8px; flex-wrap: nowrap; align-items: center; }
+.stm-list .vt-row .acts { display: grid; grid-template-columns: 156px 64px 64px 190px; gap: 8px; flex-wrap: nowrap; align-items: center; }
 .stm-list .vt-row .acts .vote { width: 64px; justify-content: center; }
 .stm-list .vt-row .acts .btn { width: 100%; justify-content: center; }
 .stm-list .vt-row .nm .pchip { margin-left: 6px; vertical-align: 2px; }
-@media (max-width: 560px) { .stm-list .vt-row .acts { grid-template-columns: 156px 64px minmax(0, 1fr); } }
+@media (max-width: 560px) { .stm-list .vt-row .acts { grid-template-columns: 156px 64px 64px; } .stm-list .vt-row .acts .btn { grid-column: 1 / -1; } }
+.vote.teach { font-size: 15px; } .vote.teach.on { background: var(--teach); border-color: var(--teach); color: #fff; } .vote.teach:hover { border-color: var(--teach); }
+.who .tw { color: var(--teach); font-weight: 700; }
+.stm-res li:has(.vote.teach) { grid-template-columns: 40px minmax(0, 1fr) auto auto; }
 @media (max-width: 400px) { .stm-list .vt-row .acts { grid-template-columns: 130px 56px minmax(0, 1fr); } .stm-list .vt-row .acts .vote { width: 56px; } .rdm, .rdm-empty { width: 130px; height: 50px; } }
 .stm-list .vt-row .rk.cal { font-size: 18px; }
 .pchip.plan { background: var(--accent); color: var(--on-accent); }
@@ -1285,7 +1293,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 <script>
 (async function () {
 const TXT = {
-  de: { evTab: 'Event', testBar: 'Testversion – das ist noch NICHT die offizielle Seite des N3. Der verbundene Discord-Server ist ein Testserver, aber alles ist voll funktionsfähig und nutzbar.', evCta: 'Spiele wünschen', subEvents: 'Events', evKick: 'Event · {d}', evIntro: 'Welche Spiele sollen auf den Tisch? Trag Spiele ein und markier, ob du sie erklären kannst oder mitspielen willst. Offen für alle, auch ohne Discord – gib einfach deinen Namen ein. Beliebig viele Spiele.', evAdd: 'Spiel hinzufügen', evAddPh: 'Spiel suchen, z. B. Azul', evName: 'Dein Name', evNamePh: 'Vorname oder Spitzname', evAs: 'Du trägst dich ein als {n} (Discord).', evTeach: 'Kann ich erklären', evPlay: 'Will ich spielen', evLegend: 'Farben: {t} = kennt die Regeln und kann erklären · {p} = will mitspielen', evEmpty: 'Noch keine Spiele eingetragen. Fang an!', evNeedName: 'Bitte gib zuerst deinen Namen ein (mind. 2 Zeichen).', evClosed: 'Das Event ist vorbei, Eintragen ist nicht mehr möglich.', evErr: 'Speichern hat nicht geklappt. Bitte später noch einmal versuchen.', evLoading: 'Lade Spielwünsche …', evN: '{t} erklären · {p} wollen spielen', evStart: 'Start {t} Uhr', evDrop: 'Einfach vorbeikommen', evFootK: 'Spieleabend:', evDoorsK: 'Einlass ab {t} Uhr', evDoors: '– komm gern schon früher!', hlDots: 'Ansicht der Slideshow', shNever: 'Seit Nov. 26 noch nicht im Club gespielt', shSub: 'Diese Spiele stehen im Regal und wurden noch nie im Club gespielt. Jeden Monat holen wir zwei davon ins Rampenlicht – je besser die BGG-Wertung, desto größer die Chance.', shAll: 'Alle {n} ungespielten Spiele zeigen', shAll1: 'Das ungespielte Spiel zeigen', shTag: 'Spotlight im {m}', shDust: 'Seit {d} im Regal', shDone: 'Diesen Monat gespielt – eins weniger im Regal der Schande!', shFind: 'Mitspieler suchen', shAllDone: 'Jedes Spiel der Sammlung wurde schon mindestens einmal gespielt. Das Regal der Schande ist leer!', shCard: 'Shelf of Shame', rndBtn: 'Zufallsspiel', rndBtnT: 'Ein zufälliges Spiel aus den gefilterten Spielen würfeln', rndRolling: 'Es wird gewürfelt …', rndTitle: 'Der Würfel ist gefallen!', rndFrom: 'Gewürfelt aus {n} Spielen, die zu deinen Filtern passen.', rndFrom1: 'Nur ein Spiel passt zu deinen Filtern.', rndAgain: 'Nochmal würfeln', rndGo: 'Mitspieler suchen', rndClose: 'Schließen', rndEmptyT: 'Nichts zu würfeln', rndEmpty: 'Kein Spiel passt zu den aktiven Filtern. Setz ein paar Filter zurück und würfle dann noch einmal.', rndPicked: 'Gewürfelt: {n}',
+  de: { evTab: 'Event', testBar: 'Testversion – das ist noch NICHT die offizielle Seite des N3. Der verbundene Discord-Server ist ein Testserver, aber alles ist voll funktionsfähig und nutzbar.', evCta: 'Spiele wünschen', subEvents: 'Events', evKick: 'Event · {d}', evIntro: 'Welche Spiele sollen auf den Tisch? Trag Spiele ein und markier, ob du sie erklären kannst oder mitspielen willst. Offen für alle, auch ohne Discord – gib einfach deinen Namen ein. Beliebig viele Spiele.', evAdd: 'Spiel hinzufügen', evAddPh: 'Spiel suchen, z. B. Azul', evName: 'Dein Name', evNamePh: 'Vorname oder Spitzname', evAs: 'Du trägst dich ein als {n} (Discord).', evTeach: 'Kann ich erklären', evPlay: 'Will ich spielen', evLegend: 'Farben: {t} = kennt die Regeln und kann erklären · {p} = will mitspielen', evEmpty: 'Noch keine Spiele eingetragen. Fang an!', evNeedName: 'Bitte gib zuerst deinen Namen ein (mind. 2 Zeichen).', evClosed: 'Das Event ist vorbei, Eintragen ist nicht mehr möglich.', evErr: 'Speichern hat nicht geklappt. Bitte später noch einmal versuchen.', evLoading: 'Lade Spielwünsche …', evN: '{t} erklären · {p} wollen spielen', ptTeachBtn: 'Kann ich erklären', ptTeachTag: 'Kennt die Regeln und kann erklären', ptErrMinMax: 'Die Mindestzahl darf nicht über dem BGG-Maximum ({m}) liegen.', epMin: 'mind. {n}', epMinEdit: 'Mindestens', epMinErr: 'Die Mindestzahl muss zwischen 1 und {m} liegen (BGG-Maximum).', epNotCreator: 'Nur wer das Spiel eingetragen hat, kann die Mindestzahl ändern.', evStart: 'Start {t} Uhr', evDrop: 'Einfach vorbeikommen', evFootK: 'Spieleabend:', evDoorsK: 'Einlass ab {t} Uhr', evDoors: '– komm gern schon früher!', hlDots: 'Ansicht der Slideshow', shNever: 'Seit Nov. 26 noch nicht im Club gespielt', shSub: 'Diese Spiele stehen im Regal und wurden noch nie im Club gespielt. Jeden Monat holen wir zwei davon ins Rampenlicht – je besser die BGG-Wertung, desto größer die Chance.', shAll: 'Alle {n} ungespielten Spiele zeigen', shAll1: 'Das ungespielte Spiel zeigen', shTag: 'Spotlight im {m}', shDust: 'Seit {d} im Regal', shDone: 'Diesen Monat gespielt – eins weniger im Regal der Schande!', shFind: 'Mitspieler suchen', shAllDone: 'Jedes Spiel der Sammlung wurde schon mindestens einmal gespielt. Das Regal der Schande ist leer!', shCard: 'Shelf of Shame', rndBtn: 'Zufallsspiel', rndBtnT: 'Ein zufälliges Spiel aus den gefilterten Spielen würfeln', rndRolling: 'Es wird gewürfelt …', rndTitle: 'Der Würfel ist gefallen!', rndFrom: 'Gewürfelt aus {n} Spielen, die zu deinen Filtern passen.', rndFrom1: 'Nur ein Spiel passt zu deinen Filtern.', rndAgain: 'Nochmal würfeln', rndGo: 'Mitspieler suchen', rndClose: 'Schließen', rndEmptyT: 'Nichts zu würfeln', rndEmpty: 'Kein Spiel passt zu den aktiven Filtern. Setz ein paar Filter zurück und würfle dann noch einmal.', rndPicked: 'Gewürfelt: {n}',
     dcLogin: 'Anmelden', dcLoginT: 'Mit Discord anmelden', anonT: 'Anonym erscheinen', anonTxt: 'Andere sehen dann statt deines Discord-Namens einen zufällig ausgelosten Namen: auf der Webseite und in den Posts des Bots. Du selbst siehst weiter deinen echten Namen. Der Name bleibt immer derselbe und gehört nur dir. Wo der Bot dich in Discord direkt erwähnt (@), zeigt Discord weiter dein Konto.', anonLbl: 'Anonym erscheinen', anonAs: 'Andere sehen dich als „{n}“.', anonLink: 'Anonym erscheinen', anonLinkOn: 'Anonym: {n}', anonOpen: 'Anonym erscheinen …', nameT: 'Wie möchtest du erscheinen?', nameTxt: 'Andere sehen deinen Namen auf dieser Webseite und in den Posts des Bots: bei Runden, Partien, Abstimmungen, der Spielesuche, Kampagnen und deinen eigenen Spielen. Du selbst siehst immer deinen echten Namen.', nameShow: 'Discord-Namen zeigen', nameAnon: 'Anonym erscheinen', nameAs: 'Andere sehen „{n}“', nameLater: 'Bis du dich entscheidest, erscheinst du anonym. Ändern kannst du das jederzeit über „Anonym erscheinen“ neben deinem Namen.', nameClose: 'Später', joinT: 'Erst dem N3-Discord beitreten', joinTxt: 'Du bist noch nicht auf unserem Discord-Server. Tritt ihm über den Einladungslink bei und melde dich danach noch einmal an.', joinRetry: 'Erneut anmelden', joinBtn: 'Discord-Server beitreten', tabWanted: 'Spiel suchen', whRound: 'Hab ich: Runde anlegen', whLater: 'Hab ich', whRoundT: 'Runde mit „{n}“ anlegen', whLaterT: '„{n}“: Hab ich', whInterestT: 'Mitspielen: {n}',
     whRoundTxt: 'Die Runde wird sofort angelegt und im Discord-Kanal #mitspieler-gesucht angekündigt. {r} und alle, die auch mitspielen wollen, sind schon eingetragen (soweit Platz ist).', whLaterTxt: 'Wir sagen {r} im Discord-Kanal #spiele-gesucht Bescheid, dass du das Spiel hast. Den Termin macht ihr dann direkt miteinander aus.',
     whInterestTxt: 'Wir setzen dich auf die Liste. Legt jemand eine Runde an, bist du gleich dabei (soweit Platz ist).', whLogin: 'Antworten geht auf der Webseite nur mit Discord-Anmeldung.', whSendRound: 'Runde anlegen', whSendLater: 'Bescheid geben', whSendInterest: 'Ich will auch mitspielen',
@@ -1389,7 +1397,7 @@ const TXT = {
     tagNeutral: 'sprachneutral', tagMostly: 'fast sprachneutral', tipNeutral: 'Sprachneutral: im Spiel ist kein Text nötig', tipMostly: 'Fast sprachneutral: nur wenig Text im Spiel',
     admOwnDir: 'Besitzer-Verzeichnis (volle Namen)', admOwnDirNote: 'Eine Zeile pro Person: Kurzname = vollständiger Name. Nur für Admins sichtbar; der volle Name erscheint als Vorschlag, beim Überfahren und im Excel-Export (Leihgeber/Spender).', admOwnDirSave: 'Verzeichnis speichern', admOwnDirOk: 'Gespeichert ({n} Namen).', admLang: 'Sprache, Besitzer und Inventurdaten', admLangNote: 'Sprache unserer Ausgabe, Sprachabhängigkeit, Besitzer und seit wann das Spiel dabei ist. Jede Änderung wird sofort gespeichert. Ohne Sprache erscheint ein Spiel im Sprachfilter nur, wenn es (fast) sprachneutral ist. Die Sprachabhängigkeit kommt von BGG und lässt sich hier überschreiben.', admLangQ: 'Spiel suchen', admLangOnlyEmpty: 'Nur Spiele ohne Sprache', admLangErr: 'Speichern hat nicht geklappt.', admLangOk: 'Gespeichert: {n}',
     owner: 'Besitzer', ownerUnknown: '?', addedOn: 'Dabei seit', inv: 'Inventarnummer', zLabel: 'Zustand', zNames: ['Neu', 'Sehr gut', 'Gut', 'Beschädigt', 'Reparaturbedürftig', 'Unbrauchbar'], ldLabel: 'Sprachabhängigkeit', ldNames: ['sprachneutral (kein Text)', 'fast sprachneutral (wenig Text)', 'mittel viel Text', 'viel Text', 'ohne die Sprache unspielbar'], ldUnknown: 'unbekannt', ldBgg: 'BGG: {v}', ldShort: ['neutral', 'fast neutral', 'mittel', 'viel Text', 'unspielbar'], colGame: 'Spiel', lgSortBy: 'Nach {c} sortieren', colLd: 'Sprachabh.', colInv: 'Inv.-Nr.', infoMore: 'Details', admExport: 'Als Excel exportieren', admExportNote: 'Alle Spiele mit den Spalten der Inventurliste, dazu Besitzer, Datum, Sprache und BGG-Daten.' },
-  en: { evTab: 'Event', testBar: 'Test version – this is NOT the official N3 site yet. The connected Discord server is a test server, but everything is fully functional and usable.', evCta: 'Request games', subEvents: 'Events', evKick: 'Event · {d}', evIntro: 'Which games should hit the table? Add games and mark whether you can teach them or want to play. Open to everyone, no Discord needed – just enter your name. As many games as you like.', evAdd: 'Add a game', evAddPh: 'Search a game, e.g. Azul', evName: 'Your name', evNamePh: 'First name or nickname', evAs: 'You are signing up as {n} (Discord).', evTeach: 'I can teach it', evPlay: 'I want to play', evLegend: 'Colours: {t} = knows the rules and can teach · {p} = wants to play', evEmpty: 'No games yet. Be the first!', evNeedName: 'Please enter your name first (at least 2 characters).', evClosed: 'The event is over, sign-ups are closed.', evErr: 'Saving failed. Please try again later.', evLoading: 'Loading game requests …', evN: '{t} teach · {p} want to play', evStart: 'Starts {t}', evDrop: 'Just drop by', evFootK: 'Game night:', evDoorsK: 'Doors open {t}', evDoors: '– feel free to come early!', hlDots: 'Slideshow view', shNever: "Not played at the club since Nov '26", shSub: 'These games sit on the shelf and have never been played at the club. Every month we put two of them in the spotlight – the better the BGG rating, the bigger the chance.', shAll: 'Show all {n} unplayed games', shAll1: 'Show the unplayed game', shTag: 'Spotlight for {m}', shDust: 'On the shelf since {d}', shDone: 'Played this month – one less on the shelf of shame!', shFind: 'Find players', shAllDone: 'Every game in the collection has been played at least once. The shelf of shame is empty!', shCard: 'Shelf of Shame', rndBtn: 'Random game', rndBtnT: 'Roll a random game from the filtered games', rndRolling: 'Rolling the dice …', rndTitle: 'The die is cast!', rndFrom: 'Rolled from {n} games that match your filters.', rndFrom1: 'Only one game matches your filters.', rndAgain: 'Roll again', rndGo: 'Find players', rndClose: 'Close', rndEmptyT: 'Nothing to roll', rndEmpty: 'No game matches the active filters. Reset a few filters, then roll again.', rndPicked: 'Rolled: {n}',
+  en: { evTab: 'Event', testBar: 'Test version – this is NOT the official N3 site yet. The connected Discord server is a test server, but everything is fully functional and usable.', evCta: 'Request games', subEvents: 'Events', evKick: 'Event · {d}', evIntro: 'Which games should hit the table? Add games and mark whether you can teach them or want to play. Open to everyone, no Discord needed – just enter your name. As many games as you like.', evAdd: 'Add a game', evAddPh: 'Search a game, e.g. Azul', evName: 'Your name', evNamePh: 'First name or nickname', evAs: 'You are signing up as {n} (Discord).', evTeach: 'I can teach it', evPlay: 'I want to play', evLegend: 'Colours: {t} = knows the rules and can teach · {p} = wants to play', evEmpty: 'No games yet. Be the first!', evNeedName: 'Please enter your name first (at least 2 characters).', evClosed: 'The event is over, sign-ups are closed.', evErr: 'Saving failed. Please try again later.', evLoading: 'Loading game requests …', evN: '{t} teach · {p} want to play', ptTeachBtn: 'I can teach it', ptTeachTag: 'Knows the rules and can teach', ptErrMinMax: 'The minimum cannot be above the BGG maximum ({m}).', epMin: 'min. {n}', epMinEdit: 'Minimum', epMinErr: 'The minimum must be between 1 and {m} (BGG maximum).', epNotCreator: 'Only the person who added the game can change the minimum.', evStart: 'Starts {t}', evDrop: 'Just drop by', evFootK: 'Game night:', evDoorsK: 'Doors open {t}', evDoors: '– feel free to come early!', hlDots: 'Slideshow view', shNever: "Not played at the club since Nov '26", shSub: 'These games sit on the shelf and have never been played at the club. Every month we put two of them in the spotlight – the better the BGG rating, the bigger the chance.', shAll: 'Show all {n} unplayed games', shAll1: 'Show the unplayed game', shTag: 'Spotlight for {m}', shDust: 'On the shelf since {d}', shDone: 'Played this month – one less on the shelf of shame!', shFind: 'Find players', shAllDone: 'Every game in the collection has been played at least once. The shelf of shame is empty!', shCard: 'Shelf of Shame', rndBtn: 'Random game', rndBtnT: 'Roll a random game from the filtered games', rndRolling: 'Rolling the dice …', rndTitle: 'The die is cast!', rndFrom: 'Rolled from {n} games that match your filters.', rndFrom1: 'Only one game matches your filters.', rndAgain: 'Roll again', rndGo: 'Find players', rndClose: 'Close', rndEmptyT: 'Nothing to roll', rndEmpty: 'No game matches the active filters. Reset a few filters, then roll again.', rndPicked: 'Rolled: {n}',
     dcLogin: 'Sign in', dcLoginT: 'Sign in with Discord', anonT: 'Appear anonymously', anonTxt: 'Others then see a randomly drawn name instead of your Discord name: on the website and in the bot’s posts. You still see your real name. The name always stays the same and is yours alone. Where the bot mentions you directly in Discord (@), Discord still shows your account.', anonLbl: 'Appear anonymously', anonAs: 'Others see you as “{n}”.', anonLink: 'Appear anonymously', anonLinkOn: 'Anonymous: {n}', anonOpen: 'Appear anonymously …', nameT: 'How do you want to appear?', nameTxt: 'Others see your name on this website and in the bot’s posts: in games, plays, votes, game searches, campaigns and your own games. You always see your real name yourself.', nameShow: 'Show my Discord name', nameAnon: 'Appear anonymously', nameAs: 'Others see “{n}”', nameLater: 'Until you decide, you appear anonymously. You can change this any time via “Appear anonymously” next to your name.', nameClose: 'Later', joinT: 'Join the N3 Discord first', joinTxt: 'You are not on our Discord server yet. Join it with the invite link, then sign in again.', joinRetry: 'Sign in again', joinBtn: 'Join the Discord server', tabWanted: 'Look for a game', whRound: 'I have it: set up a game', whLater: 'I have it', whRoundT: 'Set up a game of “{n}”', whLaterT: '“{n}”: I have it', whInterestT: 'Join: {n}',
     whRoundTxt: 'The game is created right away and announced in the Discord channel #mitspieler-gesucht. {r} and everyone who wants to play too are already signed up (as far as seats allow).', whLaterTxt: 'We tell {r} in the Discord channel #spiele-gesucht that you have the game. You then arrange a date directly with each other.',
     whInterestTxt: 'We put you on the list. When someone sets up a game, you are in right away (as far as seats allow).', whLogin: 'Answering on the website requires signing in with Discord.', whSendRound: 'Set up game', whSendLater: 'Let them know', whSendInterest: 'I want to play too',
@@ -1656,14 +1664,14 @@ let plays = [], playCount = {}, playedIds = new Set(), playedNames = new Set(), 
 // Wunschspiele (Abstimmung für den nächsten Stammtisch): Stand vom Server, eigene Stimmen kommen über /my.
 let vt = { day: '', max: 5, list: [] }, vtOpenAll = false, vtBusy = false, vtPend = null;
 const ICO_UP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21h4V9H2zm20-11a2 2 0 0 0-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7z"/></svg>';
-Object.assign(TXT.de, { rdAx: ['Wertung', 'Komplexität', 'Beliebtheit', 'Spieler', 'Dauer', 'Sprache'], rdAxS: ['Wertung', 'Komplex', 'Beliebt', 'Spieler', 'Dauer', 'Sprache'], rdK: ' Tsd.', rdAria: 'BGG-Profil: {v}', stmPlannedH: 'Schon geplante Runden', stmJoinMem: 'Nur Mitglieder', stmShort: 'Wähle mit 👍 bis zu {m} Spiele, die du spielen willst. Wer eine Runde anbietet, sieht, was gefragt ist.', stmFree: '„{n}“ als Gastspiel wünschen', stmBgg: 'Suche auf BoardGameGeek …', vtLockedTip: 'Du bist bei der geplanten Runde dabei. Das zählt automatisch als deine Stimme.', fsOpen: 'Filter', fsClose: 'Filter einklappen', subStm: 'Stammtisch', stmKick: 'Abstimmung · Nächster Stammtisch', stmTitle: '{d}', stmOffer: 'Runde für diesen Tag anbieten', stmDc: 'Abstimmung in Discord', stmAdd: 'Spiel wünschen (Sammlung, Mitgliederspiele oder Gastspiel)', stmAddPh: 'Name eingeben …', stmNoHit: 'Kein Spiel gefunden. Spiele, die niemand im Club hat, findest du über „Spiele gesucht“.',
+Object.assign(TXT.de, { vtTeach: 'Kann ich erklären (zählt nicht als Stimme)', vtTeachOn: 'Du kannst es erklären – nochmal tippen zum Zurücknehmen', rdAx: ['Wertung', 'Komplexität', 'Beliebtheit', 'Spieler', 'Dauer', 'Sprache'], rdAxS: ['Wertung', 'Komplex', 'Beliebt', 'Spieler', 'Dauer', 'Sprache'], rdK: ' Tsd.', rdAria: 'BGG-Profil: {v}', stmPlannedH: 'Schon geplante Runden', stmJoinMem: 'Nur Mitglieder', stmShort: 'Wähle mit 👍 bis zu {m} Spiele, die du spielen willst. Wer eine Runde anbietet, sieht, was gefragt ist.', stmFree: '„{n}“ als Gastspiel wünschen', stmBgg: 'Suche auf BoardGameGeek …', vtLockedTip: 'Du bist bei der geplanten Runde dabei. Das zählt automatisch als deine Stimme.', fsOpen: 'Filter', fsClose: 'Filter einklappen', subStm: 'Stammtisch', stmKick: 'Abstimmung · Nächster Stammtisch', stmTitle: '{d}', stmOffer: 'Runde für diesen Tag anbieten', stmDc: 'Abstimmung in Discord', stmAdd: 'Spiel wünschen (Sammlung, Mitgliederspiele oder Gastspiel)', stmAddPh: 'Name eingeben …', stmNoHit: 'Kein Spiel gefunden. Spiele, die niemand im Club hat, findest du über „Spiele gesucht“.',
   stmKWish: 'Wunschspiele', stmKVotes: 'Stimmen', stmKPeople: 'Personen', stmKRounds: 'Runden geplant', stmKFree: 'freie Plätze', stmFAll: 'Alle', stmFWish: 'Nur Wünsche', stmFPlan: 'Schon geplant', stmLegend: 'Blau = Wunsch · Orange = Runde steht schon',
   stmPlanned: 'Schon geplant', stmPlanInfo: '{t} Uhr · {a}/{s} dabei · {f}', stmPlanFree: 'noch {n} frei', stmPlanFull: 'voll', stmToRound: 'Zur Runde', stmLater: 'Danach: {l}', stmLaterN: '{d} ({n} Runden)', stmLaterN1: '{d} (1 Runde)', stmNone: 'Für diesen Tag gibt es noch keine Wünsche und keine Runden. Wünsch dir oben ein Spiel oder biete eine Runde an.', stmNoneF: 'Nichts in dieser Auswahl.', stmGo: 'Zum Stammtisch', stmTeaser: 'Wunschspiele für {d}', stmTeaserNone: 'Noch keine Wünsche.', stmNoDay: 'Gerade ist kein Stammtisch eingetragen.',
   vtTitle: '{d}', vtTitleToday: 'Heute', vtIntro: 'Was möchtest du beim nächsten Stammtisch spielen? Tippe auf 👍 bei bis zu {m} Spielen, auf den Spielekarten oder hier. Wer eine Runde anbietet, sieht so, was gefragt ist. Nach dem Stammtisch beginnt die Abstimmung von vorne.',
   vtMine: 'Deine Stimmen: {n} von {m}.', vtNone: 'Noch keine Wünsche. Tippe in der Sammlung auf einer Spielekarte auf 👍.', vtN1: '1 Stimme', vtNn: '{n} Stimmen', vtBtn: 'Wunschspiel für den Stammtisch am {d}: Tippe, wenn du das spielen willst (bis zu {m} Stimmen). Wer eine Runde anbietet, sieht, was gefragt ist.', vtBtnOn: 'Du hast dir das für den Stammtisch am {d} gewünscht. Nochmal tippen nimmt die Stimme zurück.',
   vtPlanned: 'Runde geplant', vtWho: 'Gewählt von: {n}', vtAll: 'Alle {n} anzeigen', vtLess: 'Weniger anzeigen', vtLimit: 'Du hast schon {m} Stimmen für diesen Stammtisch vergeben. Nimm erst eine zurück.',
   vtLoginT: 'Abstimmen', vtLoginTxt: 'Zum Abstimmen melde dich mit Discord an. So zählt jede Stimme nur einmal.' });
-Object.assign(TXT.en, { rdAx: ['Rating', 'Complexity', 'Popularity', 'Players', 'Length', 'Language'], rdAxS: ['Rating', 'Weight', 'Popular', 'Players', 'Length', 'Language'], rdK: 'k', rdAria: 'BGG profile: {v}', stmPlannedH: 'Games already planned', stmJoinMem: 'Members only', stmShort: 'Pick up to {m} games you want to play with 👍. Whoever offers a game can see what people want.', stmFree: 'Wish for “{n}” as a guest game', stmBgg: 'Searching BoardGameGeek …', vtLockedTip: 'You are in the planned game. That counts as your vote automatically.', fsOpen: 'Filters', fsClose: 'Collapse filters', subStm: 'Club night', stmKick: 'Vote · Next club night', stmTitle: '{d}', stmOffer: 'Offer a game for this day', stmDc: 'Vote in Discord', stmAdd: 'Wish for a game (collection, member games or guest game)', stmAddPh: 'Type a name …', stmNoHit: 'No game found. For games nobody at the club has, use “Games wanted”.',
+Object.assign(TXT.en, { vtTeach: 'I can teach it (does not count as a vote)', vtTeachOn: 'You can teach it – tap again to undo', rdAx: ['Rating', 'Complexity', 'Popularity', 'Players', 'Length', 'Language'], rdAxS: ['Rating', 'Weight', 'Popular', 'Players', 'Length', 'Language'], rdK: 'k', rdAria: 'BGG profile: {v}', stmPlannedH: 'Games already planned', stmJoinMem: 'Members only', stmShort: 'Pick up to {m} games you want to play with 👍. Whoever offers a game can see what people want.', stmFree: 'Wish for “{n}” as a guest game', stmBgg: 'Searching BoardGameGeek …', vtLockedTip: 'You are in the planned game. That counts as your vote automatically.', fsOpen: 'Filters', fsClose: 'Collapse filters', subStm: 'Club night', stmKick: 'Vote · Next club night', stmTitle: '{d}', stmOffer: 'Offer a game for this day', stmDc: 'Vote in Discord', stmAdd: 'Wish for a game (collection, member games or guest game)', stmAddPh: 'Type a name …', stmNoHit: 'No game found. For games nobody at the club has, use “Games wanted”.',
   stmKWish: 'wished games', stmKVotes: 'votes', stmKPeople: 'people', stmKRounds: 'games planned', stmKFree: 'free seats', stmFAll: 'All', stmFWish: 'Wishes only', stmFPlan: 'Already planned', stmLegend: 'Blue = wish · Orange = game already planned',
   stmPlanned: 'Already planned', stmPlanInfo: '{t} · {a}/{s} in · {f}', stmPlanFree: '{n} free', stmPlanFull: 'full', stmToRound: 'Go to game', stmLater: 'After that: {l}', stmLaterN: '{d} ({n} games)', stmLaterN1: '{d} (1 game)', stmNone: 'No wishes and no games for this day yet. Wish for a game above or offer one.', stmNoneF: 'Nothing in this selection.', stmGo: 'Go to club night', stmTeaser: 'Wish list for {d}', stmTeaserNone: 'No wishes yet.', stmNoDay: 'No club night is scheduled right now.',
   vtTitle: '{d}', vtTitleToday: 'Today', vtIntro: 'What would you like to play at the next club night? Tap 👍 on up to {m} games, on the game cards or here. Whoever offers a game can see what people want. After the club night, voting starts over.',
@@ -1768,7 +1776,7 @@ function guestG(id) {
 async function loadGuestProf(ids) {
   const need = [...new Set(ids.map(Number).filter((x) => x > 0 && !guestProfAsked.has(x)))]; if (!need.length) return;
   need.forEach((x) => guestProfAsked.add(x));
-  try { const r = await api('GET', '/games/profiles?ids=' + need.join(',')); Object.assign(guestProf, (r && r.profiles) || {}); if (Object.keys((r && r.profiles) || {}).length) renderVotes(); } catch (e) { /* ohne Radar */ }
+  try { const r = await api('GET', '/games/profiles?ids=' + need.join(',')); Object.assign(guestProf, (r && r.profiles) || {}); if (Object.keys((r && r.profiles) || {}).length) { renderVotes(); if (typeof renderEvPage === 'function' && !$('subEvents').hidden) renderEvPage(); } } catch (e) { /* ohne Radar */ }
 }
 const bestTxt = (g) => (g.bestR.length ? g.bestR.map(([lo, hi]) => fmt(lo, hi)).join(', ') : fmt(g.p1, g.p2));
 // Erweiterungen als Liste, ein Punkt pro Erweiterung. Der Grundspielname wird vorne abgeschnitten,
@@ -2947,6 +2955,13 @@ function partyJoinForm(x) {
 }
 // Das Namensfeld im sichtbaren Reiter (das Formular steht ggf. auf beiden Unterseiten).
 const joinInput = () => [...document.querySelectorAll('[data-pjoinform] input')].find((i) => i.offsetParent) || document.querySelector('[data-pjoinform] input');
+// Bin ich in der Runde (Gastgeber oder Mitspieler)? Dann kann ich „Kann ich erklären“ setzen.
+function teachMe(x) {
+  const p = x.p, my = mine()[x.id], att = p.attendees || {};
+  if ((my && my.hostKey) || isMine('parties', x.id)) return { host: true, on: !!p.hostTeach, hostKey: my && my.hostKey };
+  const k = me && me.id && att['d' + me.id] && !att['d' + me.id].out ? 'd' + me.id : my && my.att && att[my.att] && !att[my.att].out && !att[my.att].res ? my.att : null;
+  return k ? { key: k, on: !!att[k].teach } : null;
+}
 function partyCard(x, past) {
   if (past) return pastPartyCard(x);
   const t = T(), p = x.p, g = partyGame(p), nm = partyName(p), ins = whoIn(p), seats = Math.max(2, Number(p.seats) || 2);
@@ -2959,6 +2974,8 @@ function partyCard(x, past) {
   const minChip = minP >= 2 ? (miss ? '<span class="pchip warn">' + esc(fill(miss === 1 ? t.ptMinMiss1 : t.ptMinMiss, { m: minP, n: miss })) + '</span>' : '<span class="pchip ok">' + ICO_OK + esc(t.ptMinOk) + '</span>') : '';
   let actions = '';
   if (!past) actions += partyJoinActs(x);
+  const tme = !past && !p.playId ? teachMe(x) : null;
+  if (tme) actions += '<button type="button" class="btn btn-teach" data-pteach="' + esc(x.id) + '" aria-pressed="' + tme.on + '">🎓 ' + esc(t.ptTeachBtn) + '</button>';
   if (String(p.date) <= todayIso()) actions += p.playId ? '<span class="done">' + esc(t.ptLogged) + '</span>' : '<button type="button" class="btn ' + (past ? 'btn-primary' : 'btn-outline') + '" data-plog="' + esc(x.id) + '">' + esc(t.ptLog) + '</button>';
   const own = isMine('parties', x.id);
   if (own && !past && !p.playId) actions += '<button type="button" class="btn btn-quiet" data-pedit="' + esc(x.id) + '">' + esc(t.edit) + '</button>';
@@ -2967,7 +2984,7 @@ function partyCard(x, past) {
   const join = partyJoinForm(x);
   return '<article class="party' + (past ? ' past' : '') + '" id="party-' + esc(x.id) + '"><div class="top">' + th + '<div><span class="when">' + esc(fill(t.ptAt, { d: dayLabel(String(p.date)), t: p.time || '–' })) + '</span><h3>' + esc(nm) + '</h3>' + srcTag(p) + (p.event ? '<span class="src event">' + esc(p.event) + '</span>' : '') + (!past && membersOnlyJoin(p) ? '<span class="src mem">' + esc(t.ptMemOnly) + '</span>' : '') + '</div></div>' +
     '<div class="body"><div class="seats" aria-label="' + esc(taken + '/' + seats) + '">' + dots + '<span class="meta" style="margin-left:6px">' + esc(taken + '/' + seats + ' · ' + (free ? fill(t.ptFree, { n: free }) : t.ptFull) + (wl.length ? ' · ' + fill(t.ptWaitN, { n: wl.length }) : '')) + '</span></div>' + (minChip ? '<div>' + minChip + '</div>' : '') +
-    '<div class="who"><span class="pill host">' + esc(p.host || '?') + ' · ' + esc(t.ptHostTag) + '</span>' + ins.map(([, a]) => a.res ? '<span class="pill res" title="' + esc(t.ptResTag) + '">⏳ ' + esc(a.name) + ' · ' + esc(t.ptResTag) + '</span>' : '<span class="pill">' + esc(a.name) + '</span>').join('') + wl.map((e, i) => '<span class="pill wl" title="' + esc(t.ptWaitTag) + '">🕒 ' + (i + 1) + '. ' + esc(e.name) + '</span>').join('') + '</div>' +
+    '<div class="who"><span class="pill host' + (p.hostTeach ? ' teach' : '') + '"' + (p.hostTeach ? ' title="' + esc(t.ptTeachTag) + '"' : '') + '>' + (p.hostTeach ? '🎓 ' : '') + esc(p.host || '?') + ' · ' + esc(t.ptHostTag) + '</span>' + ins.map(([, a]) => a.res ? '<span class="pill res" title="' + esc(t.ptResTag) + '">⏳ ' + esc(a.name) + ' · ' + esc(t.ptResTag) + '</span>' : '<span class="pill' + (a.teach ? ' teach" title="' + esc(t.ptTeachTag) : '') + '">' + (a.teach ? '🎓 ' : '') + esc(a.name) + '</span>').join('') + wl.map((e, i) => '<span class="pill wl" title="' + esc(t.ptWaitTag) + '">🕒 ' + (i + 1) + '. ' + esc(e.name) + '</span>').join('') + '</div>' +
     (p.note ? '<span class="meta">' + esc(partyNote(p.note)) + '</span>' : '') + join + '<div class="actions">' + actions + '</div></div></article>';
 }
 // Vom Bot angelegte Mitbring-Runden speichern den Hinweis auf Deutsch; auf Englisch übersetzt anzeigen.
@@ -3026,6 +3043,12 @@ $('viewParties').addEventListener('click', async (e) => {
     refreshAll(); return;
   }
   if ((b = e.target.closest('[data-prelease]'))) { b.disabled = true; try { await api('POST', '/parties/' + b.dataset.prelease + '/release'); } catch (y) {} refreshAll(); return; }
+  if ((b = e.target.closest('[data-pteach]'))) {
+    const y = parties.find((q) => q.id === b.dataset.pteach), tm = y && teachMe(y); if (!tm) return;
+    b.disabled = true;
+    try { await api('POST', '/parties/' + encodeURIComponent(y.id) + '/teach', { key: tm.key || '', on: !tm.on }, tm.hostKey ? { 'X-Host-Key': tm.hostKey } : {}); if (tm.host) y.p.hostTeach = !tm.on; else y.p.attendees[tm.key].teach = tm.on ? 0 : 1; refreshAll(); } catch (err) { /* bleibt */ }
+    renderParties(); return;
+  }
   if ((b = e.target.closest('[data-pleave]'))) {
     const id = b.dataset.pleave, m = mine(), my = m[id]; if (!my) return;
     try { await api('POST', '/parties/' + id + '/leave', { key: my.att }); delete my.att; setMine(m); refreshAll(); } catch (x) {} return;
@@ -3236,6 +3259,8 @@ $('pForm').addEventListener('submit', async (e) => {
   if (!(seats >= 2 && seats <= 30)) { msg.textContent = t.ptErrSeats; return; }
   const minP = $('pMin').value === '' ? null : Math.round(Number($('pMin').value));
   if (minP != null && !(minP >= 2 && minP <= seats)) { msg.textContent = t.ptErrMin; $('pMin').focus(); return; }
+  const bggMax = pGame ? (epPlayers(pGame.gameId, pGame.n) || {}).p2 : 0;
+  if (minP != null && bggMax && minP > bggMax) { msg.textContent = fill(t.ptErrMinMax, { m: bggMax }); $('pMin').focus(); return; }
   const host = $('pHost').value.trim().slice(0, 40), date = $('pDate').value;
   if (evMode) {
     if (!evInfo) { msg.textContent = t.evBad; $('pEvCode').focus(); return; }
@@ -3442,6 +3467,15 @@ const vtMineHas = (k) => isMine('votes', k) || vtLocked(k);
 const vtDayTxt = () => { const t = T(); return vt.day === todayIso() ? t.ptToday.toLowerCase() : dayLabel(vt.day); };
 // Beim Überfahren des Daumens: wer schon abgestimmt hat.
 const vtWho = (x) => (x && x.names && x.names.length ? '\n' + fill(T().vtWho, { n: x.names.join(', ') }) : '');
+// „Kann ich erklären“ (🎓): eigener Knopf neben 👍, zählt nicht als Stimme.
+const teachMine = (x) => !!(x && x.teach && x.teach.some((p) => p.me));
+function teachBtn(info, x) {
+  if (!vt.day) return '';
+  x = x || vtItem(info.key);
+  const t = T(), on = teachMine(x), n = x && x.teach ? x.teach.length : 0, tip = on ? t.vtTeachOn : t.vtTeach;
+  return '<button type="button" class="vote teach' + (on ? ' on' : '') + '" data-vteach="' + esc(JSON.stringify(info)) + '" aria-pressed="' + on + '" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">🎓' + (n ? '<span>' + n + '</span>' : '') + '</button>';
+}
+const teachWho = (x) => (x && x.teach && x.teach.length ? (x.n ? ' · ' : '') + '<span class="tw">🎓 ' + esc(x.teach.map((p) => p.name).join(', ')) + '</span>' : '');
 function voteBtn(g) {
   if (!vt.day) return '';
   const t = T(), k = vtKey(g), x = vtItem(k), n = x ? x.n : 0, on = vtMineHas(k), lk = vtLocked(k), tip = (lk ? t.vtLockedTip : fill(on ? t.vtBtnOn : t.vtBtn, { d: vtDayTxt(), m: vt.max })) + vtWho(x);
@@ -3486,12 +3520,12 @@ function renderVotes() {
   $('vtList').innerHTML = !rows.length ? '<li class="st-empty">' + esc(t.stmNone) + '</li>' : !shown.length ? '<li class="st-empty">' + esc(t.stmNoneF) + '</li>' : show.map((o) => {
     const x = o.x, g = x.gameId ? byId[x.gameId] : null, nm = g ? name(g) : x.game, on = vtMineHas(x.key), mg = memFor(x.gameId, x.game);
     const tip = fill(on ? t.vtBtnOn : t.vtBtn, { d: vtDayTxt(), m: vt.max }) + vtWho(x);
-    let acts = rdMini(rdPick(g, mg, guestG(x.gameId))) + '<button type="button" class="vote' + (on ? ' on' : '') + '" data-vk="' + esc(x.key) + '" aria-pressed="' + on + '" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + ICO_UP + '<span>' + x.n + '</span></button>';
+    let acts = rdMini(rdPick(g, mg, guestG(x.gameId))) + '<button type="button" class="vote' + (on ? ' on' : '') + '" data-vk="' + esc(x.key) + '" aria-pressed="' + on + '" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + ICO_UP + '<span>' + x.n + '</span></button>' + teachBtn({ key: x.key, gameId: x.gameId || null, game: x.game, year: x.year || null, mem: !!x.mem }, x);
     if (o.r.length) acts += '<button type="button" class="btn btn-outline" data-stmjump="' + esc(o.r[0].id) + '">' + esc(t.stmToRound) + '</button>';
     else if (!g && mg && !rndMine(mg)) acts += '<button type="button" class="btn btn-quiet" data-vtbring="' + esc(mg.key) + '">' + esc(t.brAsk) + '</button>';
     else acts += '<button type="button" class="btn btn-primary" data-vtoffer="' + esc(x.key) + '">' + esc(t.ptNew) + '</button>';
     return '<li class="vt-row' + (o.r.length ? ' planned' : '') + '"><span class="rk">' + (o.i + 1) + '</span>' + thumbHtml({ guest: !g, gameId: x.gameId }, g, nm) +
-      '<div class="txt"><div class="nm">' + esc(nm) + (!g && !mg ? ' <span class="src guest">' + esc(t.guestTag) + '</span>' : '') + (o.r.length ? ' ' + '<span class="pchip plan">' + esc(t.stmPlanned) + '</span>' : '') + '</div><div class="who">' + esc((x.n === 1 ? t.vtN1 : fill(t.vtNn, { n: x.n })) + ': ' + x.names.join(', ')) + '</div></div><div class="acts">' + acts + '</div></li>';
+      '<div class="txt"><div class="nm">' + esc(nm) + (!g && !mg ? ' <span class="src guest">' + esc(t.guestTag) + '</span>' : '') + (o.r.length ? ' ' + '<span class="pchip plan">' + esc(t.stmPlanned) + '</span>' : '') + '</div><div class="who">' + (x.n ? esc((x.n === 1 ? t.vtN1 : fill(t.vtNn, { n: x.n })) + ': ' + x.names.join(', ')) : '') + teachWho(x) + '</div></div><div class="acts">' + acts + '</div></li>';
   }).join('');
   loadGuestProf(vt.list.filter((x) => x.gameId && !byId[x.gameId]).map((x) => x.gameId).concat(rounds.filter((y) => y.p.gameId && !partyGame(y.p)).map((y) => y.p.gameId)));
   // Schon geplante Runden für den Tag: eigene Liste darunter, ohne Daumen, mit Mitspielen wie unter „Mitspieler gesucht“.
@@ -3530,13 +3564,13 @@ function renderStmRes() {
     const k = vtKey(g); if (seen.has(k)) continue;
     if ([g.nDe, g.nEn].some((n) => n && fold(n).includes(q))) { seen.add(k); hits.push(g); if (hits.length >= 8) break; }
   }
-  let h = hits.map((g) => '<li>' + thumbHtml({ guest: !!g.mem, gameId: g.id }, g.mem ? null : g, name(g)) + '<span class="nm">' + esc(name(g)) + (g.mem ? '<span class="src mem">' + esc(t.memTag) + '</span>' : '') + '</span>' + voteBtn(g) + '</li>').join('');
+  let h = hits.map((g) => '<li>' + thumbHtml({ guest: !!g.mem, gameId: g.id }, g.mem ? null : g, name(g)) + '<span class="nm">' + esc(name(g)) + (g.mem ? '<span class="src mem">' + esc(t.memTag) + '</span>' : '') + '</span>' + voteBtn(g) + teachBtn({ key: vtKey(g), gameId: g.id || null, game: g.nDe, year: g.y || null, mem: !!g.mem }) + '</li>').join('');
   // Gastspiele von BGG (nicht in Sammlung/Mitgliederspielen), dazu der freie Name als letzte Möglichkeit.
   if (stmRemoteQ !== raw) { stmRemote = []; stmRemoteSt = 'loading'; stmRemoteQ = raw; clearTimeout(stmTimer); stmTimer = setTimeout(async () => { const rem = await searchRemote(raw); if (stmRemoteQ !== raw) return; stmRemoteSt = rem ? 'idle' : 'off'; stmRemote = (rem || []).filter((r) => !r.e && !seen.has(String(r.id)) && !byId[r.id]).slice(0, 6); renderStmRes(); }, 350); }
   const free = { id: null, n: raw, y: null, free: true };
   const list = stmRemote.filter((r) => !r.free).concat(stmRemote.some((r) => fold(r.n) === q) || hits.some((g) => fold(name(g)) === q) ? [] : [free]);
   stmRemote = list;
-  h += list.map((r, i) => '<li>' + thumbHtml({ guest: true, gameId: r.id }, null, r.n) + '<span class="nm">' + (r.free ? esc(fill(t.stmFree, { n: r.n })) : esc(r.n) + (r.y ? ' <span class="meta">(' + r.y + ')</span>' : '')) + '<span class="src guest">' + esc(t.guestTag) + '</span></span>' + guestVoteBtn(i) + '</li>').join('');
+  h += list.map((r, i) => '<li>' + thumbHtml({ guest: true, gameId: r.id }, null, r.n) + '<span class="nm">' + (r.free ? esc(fill(t.stmFree, { n: r.n })) : esc(r.n) + (r.y ? ' <span class="meta">(' + r.y + ')</span>' : '')) + '<span class="src guest">' + esc(t.guestTag) + '</span></span>' + guestVoteBtn(i) + teachBtn({ key: vtKeyOf(r.id, r.n), gameId: r.id || null, game: r.n, year: r.y || null, mem: false }) + '</li>').join('');
   if (stmRemoteSt === 'loading') h += '<li class="meta" style="display:block">' + esc(t.stmBgg) + '</li>';
   box.innerHTML = h;
 }
@@ -3592,6 +3626,12 @@ document.addEventListener('click', (e) => {
   }
   if ((b = e.target.closest('button[data-vguest]'))) { const r = stmRemote[Number(b.dataset.vguest)]; if (r) doVote({ gameId: r.id || null, game: r.n, year: r.y || null, mem: false }, b); return; }
   if ((b = e.target.closest('button[data-vk]'))) { const x = vtItem(b.dataset.vk); if (x) doVote(x, b); return; }
+  if ((b = e.target.closest('button[data-vteach]'))) {
+    if (!me) { openVtLogin(); return; }
+    const info = JSON.parse(b.dataset.vteach), on = b.getAttribute('aria-pressed') !== 'true'; b.disabled = true;
+    api('POST', '/votes/teach', { gameId: info.gameId, game: info.game, year: info.year, mem: info.mem, on }).then(setVotes).catch(() => { b.disabled = false; });
+    return;
+  }
   if ((b = e.target.closest('[data-vtbring]'))) { openBring(b.dataset.vtbring); return; }
   if ((b = e.target.closest('[data-vtoffer]'))) {
     const x = vtItem(b.dataset.vtoffer); if (!x) return; const g = x.gameId ? byId[x.gameId] : null;
@@ -4507,6 +4547,19 @@ function evToggles(gameId, game, year) {
   const t = T(), k = evKeyOf(gameId, game), m = evMine(k), d = ' data-evg="' + esc(JSON.stringify({ gameId: gameId || null, game, year: year || null })) + '"';
   return '<span class="ev-tg"><button type="button" class="tc" data-evk="teach" aria-pressed="' + m.t + '"' + d + '>🎓 ' + esc(t.evTeach) + '</button><button type="button" class="pl" data-evk="play" aria-pressed="' + m.p + '"' + d + '>🎲 ' + esc(t.evPlay) + '</button></span>';
 }
+// Spielerzahl laut BGG: Sammlung, Mitgliederspiel oder gemerktes BGG-Profil (Gastspiele).
+function epPlayers(gameId, game) {
+  const g = gameId ? byId[gameId] : null; if (g && g.p2) return { p1: g.p1 || 1, p2: g.p2 };
+  const mg = typeof memFor === 'function' ? memFor(gameId, game) : null; if (mg && mg.p2) return { p1: mg.p1 || 1, p2: mg.p2 };
+  const d = gameId ? guestProf[Number(gameId)] : null; if (d && d.p2) return { p1: d.p1 || 1, p2: d.p2 };
+  return null;
+}
+function epCount(x) {
+  const t = T(), pl = epPlayers(x.gameId, x.game), min = x.min || (pl ? pl.p1 : null);
+  let h = '<span class="ep-pl">👥 ' + (pl ? esc(fmt(pl.p1, pl.p2) + ' ' + t.players) : '') + (min ? (pl ? ' · ' : '') + esc(fill(t.epMin, { n: min })) : '') + '</span>';
+  if (x.own && epData && epData.open) h += '<label class="ep-min"><span>' + esc(t.epMinEdit) + '</span><input type="number" inputmode="numeric" min="1"' + (pl ? ' max="' + pl.p2 + '"' : '') + ' value="' + (min || '') + '" data-epmin="' + esc(x.key) + '"' + (pl ? ' data-max="' + pl.p2 + '"' : '') + '></label>';
+  return '<div class="ep-cnt">' + h + '</div>';
+}
 function renderEvPage() {
   const t = T(), dt = new Date(EVENT.date + 'T12:00:00').toLocaleDateString(de() ? 'de-DE' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   $('evKick').textContent = fill(t.evKick, { d: dt + ' · ' + fill(t.evStart, { t: EVENT.start }) });
@@ -4526,10 +4579,11 @@ function renderEvPage() {
     const g = x.gameId ? byId[x.gameId] : null, nm = g ? name(g) : x.game;
     const ppl = x.teach.map((p) => '<span class="t' + (p.me ? ' me' : '') + '">🎓 ' + esc(p.name) + '</span>').join('') + x.play.map((p) => '<span class="p' + (p.me ? ' me' : '') + '">🎲 ' + esc(p.name) + '</span>').join('');
     return '<li class="ev-row' + (x.teach.length ? ' has-t' : '') + (x.play.length ? ' has-p' : '') + '">' + thumbHtml({ guest: !g, gameId: x.gameId }, g, nm) +
-      '<div><span class="nm">' + esc(nm) + (x.year ? ' <span class="meta">(' + x.year + ')</span>' : '') + (g ? '' : '<span class="src guest">' + esc(t.guestTag) + '</span>') + '<span class="ev-sum">' + esc(fill(t.evN, { t: x.teach.length, p: x.play.length })) + '</span></span><div class="ev-ppl">' + ppl + '</div></div>' +
+      '<div><span class="nm">' + esc(nm) + (x.year ? ' <span class="meta">(' + x.year + ')</span>' : '') + (g ? '' : '<span class="src guest">' + esc(t.guestTag) + '</span>') + '<span class="ev-sum">' + esc(fill(t.evN, { t: x.teach.length, p: x.play.length })) + '</span></span>' + epCount(x) + '<div class="ev-ppl">' + ppl + '</div></div>' +
       (epData.open ? evToggles(x.gameId, x.game, x.year) : '') + '</li>';
   }).join('');
   $('evQ').placeholder = t.evAddPh;
+  loadGuestProf(list.filter((x) => x.gameId && !byId[x.gameId]).map((x) => x.gameId));
   renderEvRes();
 }
 function renderEvRes() {
@@ -4549,6 +4603,14 @@ function renderEvRes() {
   box.innerHTML = h;
 }
 $('evQ').addEventListener('input', renderEvRes);
+$('subEvents').addEventListener('change', async (e) => {
+  const inp = e.target.closest('input[data-epmin]'); if (!inp) return;
+  const t = T(), v = inp.value === '' ? null : Math.round(Number(inp.value)), max = Number(inp.dataset.max) || 99;
+  if (v != null && !(v >= 1 && v <= max)) { $('evState').hidden = false; $('evState').textContent = fill(t.epMinErr, { m: max }); inp.focus(); return; }
+  try { epData = await api('PUT', '/event-picks/' + EVENT.id + '/min', { key: inp.dataset.epmin, min: v, max: inp.dataset.max ? max : null, name: me && me.name ? '' : evName() }); epErr = ''; }
+  catch (err) { epErr = err.code === 'bad_min' ? fill(t.epMinErr, { m: (err.data && err.data.max) || max }) : err.code === 'not_creator' ? t.epNotCreator : t.evErr; }
+  renderEvPage();
+});
 $('evWho').addEventListener('change', (e) => { if (e.target.id !== 'evNameIn') return; lsSet('n3-evname', e.target.value.trim().replace(/\s+/g, ' ').slice(0, 40)); loadEvPicks(); });
 $('subEvents').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-evk]'); if (!b || epBusy) return;
