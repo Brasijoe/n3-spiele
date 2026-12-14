@@ -547,6 +547,61 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 @media (max-width: 520px) { .rnd-res { grid-template-columns: 1fr; } .rnd-cv { max-width: 220px; width: 100%; justify-self: center; } .rnd-info { align-items: center; text-align: center; } .rnd-info .pills { justify-content: center; } .rnd-info .bgg { align-self: center; } }
 #rndEmpty { margin: 12px 0 0; }
 @media (prefers-reduced-motion: reduce) { .dice-scene, .dice-shadow, .dice.spin, .rnd-cv::before, .rnd-res.pop, dialog.rnd-dlg[open], .rnd-btn:hover svg { animation: none; } .rnd-conf { display: none; } }
+/* Testversion-Hinweis ganz oben */
+.test-bar { background: #b3261e; color: #fff; font: 600 13px/1.4 "Karla", sans-serif; text-align: center; padding: 6px 14px; }
+/* Event-Seite (#events) */
+:root { --evt: #c2417a; --teach: #2e8b57; --teach-soft: #e3f3e9; --play: #2c6aa0; --play-soft: #e1ecf7; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --evt: #e06a9e; --teach: #5cc08a; --teach-soft: #173a27; --play: #6aa3d8; --play-soft: #17293a; } }
+:root[data-theme="dark"] { --evt: #e06a9e; --teach: #5cc08a; --teach-soft: #173a27; --play: #6aa3d8; --play-soft: #17293a; }
+.subtabs a.e[aria-current="page"] { border-color: var(--evt); }
+.cnt.e { background: var(--evt); color: #fff; }
+.acc-e { border-top: 4px solid var(--evt); }
+.ev-who { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+.ev-who .field { max-width: 320px; flex: 1 1 220px; }
+.ev-tg { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.ev-tg button { min-height: 36px; padding: 6px 12px; border-radius: 999px; font: 600 13px "Karla", sans-serif; cursor: pointer; background: var(--surface); }
+.ev-tg button.tc { border: 2px solid var(--teach); color: var(--teach); }
+.ev-tg button.pl { border: 2px solid var(--play); color: var(--play); }
+.ev-tg button.tc[aria-pressed="true"] { background: var(--teach); color: #fff; }
+.ev-tg button.pl[aria-pressed="true"] { background: var(--play); color: #fff; }
+.ev-list .ev-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.ev-list .ev-row.has-t { box-shadow: inset 5px 0 0 var(--teach); }
+.ev-list .ev-row.has-p:not(.has-t) { box-shadow: inset 5px 0 0 var(--play); }
+.ev-list .th { width: 56px; height: 56px; border-radius: 6px; background: var(--cover); object-fit: contain; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--muted); }
+.ev-list .nm { font-weight: 700; color: var(--fg); overflow-wrap: anywhere; }
+.ev-ppl { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+.ev-ppl span { font-size: 13px; padding: 2px 8px; border-radius: 999px; }
+.ev-ppl .t { background: var(--teach-soft); color: var(--teach); border: 1px solid var(--teach); }
+.ev-ppl .p { background: var(--play-soft); color: var(--play); border: 1px solid var(--play); }
+.ev-ppl .me { font-weight: 700; }
+.ev-sum { font-size: 13px; color: var(--muted); margin-left: 6px; font-weight: 400; }
+.ev-legend .t { color: var(--teach); font-weight: 700; } .ev-legend .p { color: var(--play); font-weight: 700; }
+@media (max-width: 600px) { .ev-list .ev-row { grid-template-columns: 44px minmax(0, 1fr); } .ev-list .th { width: 44px; height: 44px; } .ev-list .ev-tg { grid-column: 1 / -1; justify-content: flex-start; } .stm-res .ev-tg { grid-column: 1 / -1; justify-content: flex-start; } .stm-res li:has(.ev-tg) { grid-template-columns: 40px minmax(0, 1fr); } }
+.ev { cursor: pointer; }
+.ev .ev-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.ev .ev-btn { margin-top: 14px; background: #e8891c; color: #111; border: 0; border-radius: 6px; padding: 10px 20px; font: 600 clamp(15px, 1.7cqw, 22px) "Archivo Narrow", sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.ev .ev-btn:hover, .ev .ev-btn:focus-visible { background: #f5f1e6; }
+/* Event-Banner als eigene Slideshow-Ansicht (Cover-Wand, Too Many Nerds) */
+.hl.ev-on .track, .hl.ev-on .arrow, .hl.ev-on .slide-info, .hl.ev-on .hl-actions { display: none !important; }
+.ev { position: relative; box-sizing: border-box; height: 460px; margin-inline: 28px; overflow: hidden; background: #111; border-radius: 10px; container-type: inline-size; transition: opacity .35s ease; }
+.ev.swap { opacity: 0; }
+.ev .ev-wall { position: absolute; left: -40px; top: -60px; right: -40px; bottom: -60px; display: grid; grid-template-columns: repeat(auto-fill, 76px); grid-auto-rows: 76px; transform: rotate(-4deg); }
+.ev .ev-wall img { width: 76px; height: 76px; object-fit: cover; filter: saturate(.8) brightness(.55); display: block; }
+.ev .ev-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,10,10,.25) 0%, rgba(10,10,10,.85) 30%, rgba(10,10,10,.85) 72%, rgba(10,10,10,.3) 100%); }
+.ev .ev-in { position: absolute; inset: 0 0 52px; display: flex; align-items: center; justify-content: center; gap: 4cqw; padding: 20px 28px; }
+.ev .ev-txt { min-width: 0; }
+.ev .ev-k { font: 600 clamp(12px, 1.5cqw, 20px) "Archivo Narrow", sans-serif; letter-spacing: .35em; color: #e8891c; }
+.ev h3 { font: 400 clamp(54px, 8.6cqw, 150px)/.8 "Bebas Neue", sans-serif; color: #f5f1e6; margin: 8px 0 0; letter-spacing: 2px; }
+.ev h3 span { color: #e8891c; display: block; }
+.ev .ev-line { font: 600 clamp(14px, 1.8cqw, 25px) "Archivo Narrow", sans-serif; color: #f5f1e6; letter-spacing: .06em; margin-top: 12px; border-top: 3px solid #e8891c; padding-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.ev .ev-logos { flex: none; box-sizing: border-box; height: min(320px, 24cqw); aspect-ratio: 420 / 380; background: #f5f1e6; box-shadow: 12px 12px 0 #e8891c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4%; }
+.ev .ev-logos .t { width: 62%; } .ev .ev-logos .n { width: 32%; }
+.ev .ev-logos .x { font: 400 clamp(20px, 3cqw, 40px)/1 "Bebas Neue", sans-serif; color: #111; }
+.ev .ev-foot { position: absolute; left: 0; right: 0; bottom: 0; background: #111; border-top: 3px solid #e8891c; color: #f5f1e6; font: 600 clamp(13px, 1.5cqw, 20px) "Archivo Narrow", sans-serif; letter-spacing: .12em; padding: 14px 28px; text-transform: uppercase; }
+.ev .ev-foot b { color: #e8891c; font-weight: 600; }
+@container (max-width: 640px) { .ev .ev-in { flex-direction: column-reverse; gap: 22px; } .ev .ev-logos { height: 104px; box-shadow: 6px 6px 0 #e8891c; } .ev h3 { font-size: 16cqw; } .ev .ev-in { gap: 14px; padding-top: 14px; } .ev .ev-btn { margin-top: 10px; padding: 8px 14px; } .ev .ev-k { font-size: 11px; letter-spacing: .25em; } .ev .ev-line { font-size: 14px; gap: 2px 12px; } .ev .ev-sep { display: none; } .ev .ev-shade { background: rgba(10,10,10,.82); } }
+@media (max-width: 720px) { .ev { height: 460px; margin-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { .ev { transition: none; } }
 .hl .hl-title { min-height: 44px; display: flex; align-items: center; }
 .hl-ctl { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .hl-dots { display: flex; flex-direction: column; align-items: center; }
@@ -650,6 +705,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 }
 </style>
 
+<div class="test-bar" role="note" data-t="testBar"></div>
 <div class="band">
   <div class="wrap">
     <div class="topbar">
@@ -677,10 +733,11 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-inline:28px">
       <h2 id="hlH" class="hl-title">Highlights</h2>
       <div class="hl-ctl"><button type="button" class="icon-btn" id="autoBtn" aria-pressed="false" style="min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center"></button>
-        <div class="hl-dots" id="hlDots" role="group"><button type="button" data-hlm="hl"></button><button type="button" data-hlm="recent"></button><button type="button" data-hlm="shame"></button></div></div>
+        <div class="hl-dots" id="hlDots" role="group"><button type="button" data-hlm="event"></button><button type="button" data-hlm="hl"></button><button type="button" data-hlm="recent"></button><button type="button" data-hlm="shame"></button></div></div>
     </div>
     <div class="stage">
       <div class="track" id="track"></div>
+      <div class="ev" id="evBanner" hidden></div>
       <button type="button" class="arrow prev" id="prev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
       <button type="button" class="arrow next" id="next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
     </div>
@@ -861,6 +918,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
     <a href="#partys" class="o" data-sub="rounds"><span data-t="subRounds"></span> <span class="cnt o" id="cntRounds"></span></a>
     <a href="#suche" class="p" data-sub="wanted"><span data-t="subWanted"></span> <span class="cnt p" id="cntWanted"></span></a>
     <a href="#kampagnen" class="g" data-sub="camps"><span data-t="subCamps"></span> <span class="cnt g" id="cntCamps"></span></a>
+    <a href="#events" class="e" data-sub="events"><span data-t="subEvents"></span> <span class="cnt e" id="cntEvents"></span></a>
   </nav>
   <div class="sub-page" id="subRounds">
     <div class="pt-side">
@@ -923,6 +981,18 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
     <div class="parties camps" id="cpRunList"></div>
     <h2 class="sec-h" id="cpEndH" data-t="cpEndH"></h2>
     <div class="parties camps" id="cpEndList"></div>
+  </div>
+  <div class="sub-page" id="subEvents" hidden>
+    <!-- Event-Seite: offene Spielwünsche für ein Event, „Kann erklären“ (grün) und „Will spielen“ (blau). -->
+    <section class="panel st-panel acc-e" aria-labelledby="evH">
+      <div class="pt-head"><div><span class="stm-kick" id="evKick"></span><h2 id="evH"></h2></div></div>
+      <p class="meta" id="evIntro" style="margin:0"></p>
+      <div class="ev-who" id="evWho"></div>
+      <div class="stm-add"><label class="field"><span data-t="evAdd"></span><input type="search" id="evQ" autocomplete="off" spellcheck="false"></label><ul class="stm-res" id="evRes"></ul></div>
+      <p class="meta ev-legend" id="evLegend" style="margin:0"></p>
+    </section>
+    <p class="meta" id="evState" style="margin:0" hidden></p>
+    <ol class="vt-list ev-list" id="epList"></ol>
   </div>
 </main>
 
@@ -1215,7 +1285,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 <script>
 (async function () {
 const TXT = {
-  de: { hlDots: 'Ansicht der Slideshow', shNever: 'Seit Nov. 26 noch nicht im Club gespielt', shSub: 'Diese Spiele stehen im Regal und wurden noch nie im Club gespielt. Jeden Monat holen wir zwei davon ins Rampenlicht – je besser die BGG-Wertung, desto größer die Chance.', shAll: 'Alle {n} ungespielten Spiele zeigen', shAll1: 'Das ungespielte Spiel zeigen', shTag: 'Spotlight im {m}', shDust: 'Seit {d} im Regal', shDone: 'Diesen Monat gespielt – eins weniger im Regal der Schande!', shFind: 'Mitspieler suchen', shAllDone: 'Jedes Spiel der Sammlung wurde schon mindestens einmal gespielt. Das Regal der Schande ist leer!', shCard: 'Shelf of Shame', rndBtn: 'Zufallsspiel', rndBtnT: 'Ein zufälliges Spiel aus den gefilterten Spielen würfeln', rndRolling: 'Es wird gewürfelt …', rndTitle: 'Der Würfel ist gefallen!', rndFrom: 'Gewürfelt aus {n} Spielen, die zu deinen Filtern passen.', rndFrom1: 'Nur ein Spiel passt zu deinen Filtern.', rndAgain: 'Nochmal würfeln', rndGo: 'Mitspieler suchen', rndClose: 'Schließen', rndEmptyT: 'Nichts zu würfeln', rndEmpty: 'Kein Spiel passt zu den aktiven Filtern. Setz ein paar Filter zurück und würfle dann noch einmal.', rndPicked: 'Gewürfelt: {n}',
+  de: { evTab: 'Event', testBar: 'Testversion – das ist noch NICHT die offizielle Seite des N3. Der verbundene Discord-Server ist ein Testserver, aber alles ist voll funktionsfähig und nutzbar.', evCta: 'Spiele wünschen', subEvents: 'Events', evKick: 'Event · {d}', evIntro: 'Welche Spiele sollen auf den Tisch? Trag Spiele ein und markier, ob du sie erklären kannst oder mitspielen willst. Offen für alle, auch ohne Discord – gib einfach deinen Namen ein. Beliebig viele Spiele.', evAdd: 'Spiel hinzufügen', evAddPh: 'Spiel suchen, z. B. Azul', evName: 'Dein Name', evNamePh: 'Vorname oder Spitzname', evAs: 'Du trägst dich ein als {n} (Discord).', evTeach: 'Kann ich erklären', evPlay: 'Will ich spielen', evLegend: 'Farben: {t} = kennt die Regeln und kann erklären · {p} = will mitspielen', evEmpty: 'Noch keine Spiele eingetragen. Fang an!', evNeedName: 'Bitte gib zuerst deinen Namen ein (mind. 2 Zeichen).', evClosed: 'Das Event ist vorbei, Eintragen ist nicht mehr möglich.', evErr: 'Speichern hat nicht geklappt. Bitte später noch einmal versuchen.', evLoading: 'Lade Spielwünsche …', evN: '{t} erklären · {p} wollen spielen', evStart: 'Start {t} Uhr', evDrop: 'Einfach vorbeikommen', evFootK: 'Spieleabend:', evDoorsK: 'Einlass ab {t} Uhr', evDoors: '– komm gern schon früher!', hlDots: 'Ansicht der Slideshow', shNever: 'Seit Nov. 26 noch nicht im Club gespielt', shSub: 'Diese Spiele stehen im Regal und wurden noch nie im Club gespielt. Jeden Monat holen wir zwei davon ins Rampenlicht – je besser die BGG-Wertung, desto größer die Chance.', shAll: 'Alle {n} ungespielten Spiele zeigen', shAll1: 'Das ungespielte Spiel zeigen', shTag: 'Spotlight im {m}', shDust: 'Seit {d} im Regal', shDone: 'Diesen Monat gespielt – eins weniger im Regal der Schande!', shFind: 'Mitspieler suchen', shAllDone: 'Jedes Spiel der Sammlung wurde schon mindestens einmal gespielt. Das Regal der Schande ist leer!', shCard: 'Shelf of Shame', rndBtn: 'Zufallsspiel', rndBtnT: 'Ein zufälliges Spiel aus den gefilterten Spielen würfeln', rndRolling: 'Es wird gewürfelt …', rndTitle: 'Der Würfel ist gefallen!', rndFrom: 'Gewürfelt aus {n} Spielen, die zu deinen Filtern passen.', rndFrom1: 'Nur ein Spiel passt zu deinen Filtern.', rndAgain: 'Nochmal würfeln', rndGo: 'Mitspieler suchen', rndClose: 'Schließen', rndEmptyT: 'Nichts zu würfeln', rndEmpty: 'Kein Spiel passt zu den aktiven Filtern. Setz ein paar Filter zurück und würfle dann noch einmal.', rndPicked: 'Gewürfelt: {n}',
     dcLogin: 'Anmelden', dcLoginT: 'Mit Discord anmelden', anonT: 'Anonym erscheinen', anonTxt: 'Andere sehen dann statt deines Discord-Namens einen zufällig ausgelosten Namen: auf der Webseite und in den Posts des Bots. Du selbst siehst weiter deinen echten Namen. Der Name bleibt immer derselbe und gehört nur dir. Wo der Bot dich in Discord direkt erwähnt (@), zeigt Discord weiter dein Konto.', anonLbl: 'Anonym erscheinen', anonAs: 'Andere sehen dich als „{n}“.', anonLink: 'Anonym erscheinen', anonLinkOn: 'Anonym: {n}', anonOpen: 'Anonym erscheinen …', nameT: 'Wie möchtest du erscheinen?', nameTxt: 'Andere sehen deinen Namen auf dieser Webseite und in den Posts des Bots: bei Runden, Partien, Abstimmungen, der Spielesuche, Kampagnen und deinen eigenen Spielen. Du selbst siehst immer deinen echten Namen.', nameShow: 'Discord-Namen zeigen', nameAnon: 'Anonym erscheinen', nameAs: 'Andere sehen „{n}“', nameLater: 'Bis du dich entscheidest, erscheinst du anonym. Ändern kannst du das jederzeit über „Anonym erscheinen“ neben deinem Namen.', nameClose: 'Später', joinT: 'Erst dem N3-Discord beitreten', joinTxt: 'Du bist noch nicht auf unserem Discord-Server. Tritt ihm über den Einladungslink bei und melde dich danach noch einmal an.', joinRetry: 'Erneut anmelden', joinBtn: 'Discord-Server beitreten', tabWanted: 'Spiel suchen', whRound: 'Hab ich: Runde anlegen', whLater: 'Hab ich', whRoundT: 'Runde mit „{n}“ anlegen', whLaterT: '„{n}“: Hab ich', whInterestT: 'Mitspielen: {n}',
     whRoundTxt: 'Die Runde wird sofort angelegt und im Discord-Kanal #mitspieler-gesucht angekündigt. {r} und alle, die auch mitspielen wollen, sind schon eingetragen (soweit Platz ist).', whLaterTxt: 'Wir sagen {r} im Discord-Kanal #spiele-gesucht Bescheid, dass du das Spiel hast. Den Termin macht ihr dann direkt miteinander aus.',
     whInterestTxt: 'Wir setzen dich auf die Liste. Legt jemand eine Runde an, bist du gleich dabei (soweit Platz ist).', whLogin: 'Antworten geht auf der Webseite nur mit Discord-Anmeldung.', whSendRound: 'Runde anlegen', whSendLater: 'Bescheid geben', whSendInterest: 'Ich will auch mitspielen',
@@ -1319,7 +1389,7 @@ const TXT = {
     tagNeutral: 'sprachneutral', tagMostly: 'fast sprachneutral', tipNeutral: 'Sprachneutral: im Spiel ist kein Text nötig', tipMostly: 'Fast sprachneutral: nur wenig Text im Spiel',
     admOwnDir: 'Besitzer-Verzeichnis (volle Namen)', admOwnDirNote: 'Eine Zeile pro Person: Kurzname = vollständiger Name. Nur für Admins sichtbar; der volle Name erscheint als Vorschlag, beim Überfahren und im Excel-Export (Leihgeber/Spender).', admOwnDirSave: 'Verzeichnis speichern', admOwnDirOk: 'Gespeichert ({n} Namen).', admLang: 'Sprache, Besitzer und Inventurdaten', admLangNote: 'Sprache unserer Ausgabe, Sprachabhängigkeit, Besitzer und seit wann das Spiel dabei ist. Jede Änderung wird sofort gespeichert. Ohne Sprache erscheint ein Spiel im Sprachfilter nur, wenn es (fast) sprachneutral ist. Die Sprachabhängigkeit kommt von BGG und lässt sich hier überschreiben.', admLangQ: 'Spiel suchen', admLangOnlyEmpty: 'Nur Spiele ohne Sprache', admLangErr: 'Speichern hat nicht geklappt.', admLangOk: 'Gespeichert: {n}',
     owner: 'Besitzer', ownerUnknown: '?', addedOn: 'Dabei seit', inv: 'Inventarnummer', zLabel: 'Zustand', zNames: ['Neu', 'Sehr gut', 'Gut', 'Beschädigt', 'Reparaturbedürftig', 'Unbrauchbar'], ldLabel: 'Sprachabhängigkeit', ldNames: ['sprachneutral (kein Text)', 'fast sprachneutral (wenig Text)', 'mittel viel Text', 'viel Text', 'ohne die Sprache unspielbar'], ldUnknown: 'unbekannt', ldBgg: 'BGG: {v}', ldShort: ['neutral', 'fast neutral', 'mittel', 'viel Text', 'unspielbar'], colGame: 'Spiel', lgSortBy: 'Nach {c} sortieren', colLd: 'Sprachabh.', colInv: 'Inv.-Nr.', infoMore: 'Details', admExport: 'Als Excel exportieren', admExportNote: 'Alle Spiele mit den Spalten der Inventurliste, dazu Besitzer, Datum, Sprache und BGG-Daten.' },
-  en: { hlDots: 'Slideshow view', shNever: "Not played at the club since Nov '26", shSub: 'These games sit on the shelf and have never been played at the club. Every month we put two of them in the spotlight – the better the BGG rating, the bigger the chance.', shAll: 'Show all {n} unplayed games', shAll1: 'Show the unplayed game', shTag: 'Spotlight for {m}', shDust: 'On the shelf since {d}', shDone: 'Played this month – one less on the shelf of shame!', shFind: 'Find players', shAllDone: 'Every game in the collection has been played at least once. The shelf of shame is empty!', shCard: 'Shelf of Shame', rndBtn: 'Random game', rndBtnT: 'Roll a random game from the filtered games', rndRolling: 'Rolling the dice …', rndTitle: 'The die is cast!', rndFrom: 'Rolled from {n} games that match your filters.', rndFrom1: 'Only one game matches your filters.', rndAgain: 'Roll again', rndGo: 'Find players', rndClose: 'Close', rndEmptyT: 'Nothing to roll', rndEmpty: 'No game matches the active filters. Reset a few filters, then roll again.', rndPicked: 'Rolled: {n}',
+  en: { evTab: 'Event', testBar: 'Test version – this is NOT the official N3 site yet. The connected Discord server is a test server, but everything is fully functional and usable.', evCta: 'Request games', subEvents: 'Events', evKick: 'Event · {d}', evIntro: 'Which games should hit the table? Add games and mark whether you can teach them or want to play. Open to everyone, no Discord needed – just enter your name. As many games as you like.', evAdd: 'Add a game', evAddPh: 'Search a game, e.g. Azul', evName: 'Your name', evNamePh: 'First name or nickname', evAs: 'You are signing up as {n} (Discord).', evTeach: 'I can teach it', evPlay: 'I want to play', evLegend: 'Colours: {t} = knows the rules and can teach · {p} = wants to play', evEmpty: 'No games yet. Be the first!', evNeedName: 'Please enter your name first (at least 2 characters).', evClosed: 'The event is over, sign-ups are closed.', evErr: 'Saving failed. Please try again later.', evLoading: 'Loading game requests …', evN: '{t} teach · {p} want to play', evStart: 'Starts {t}', evDrop: 'Just drop by', evFootK: 'Game night:', evDoorsK: 'Doors open {t}', evDoors: '– feel free to come early!', hlDots: 'Slideshow view', shNever: "Not played at the club since Nov '26", shSub: 'These games sit on the shelf and have never been played at the club. Every month we put two of them in the spotlight – the better the BGG rating, the bigger the chance.', shAll: 'Show all {n} unplayed games', shAll1: 'Show the unplayed game', shTag: 'Spotlight for {m}', shDust: 'On the shelf since {d}', shDone: 'Played this month – one less on the shelf of shame!', shFind: 'Find players', shAllDone: 'Every game in the collection has been played at least once. The shelf of shame is empty!', shCard: 'Shelf of Shame', rndBtn: 'Random game', rndBtnT: 'Roll a random game from the filtered games', rndRolling: 'Rolling the dice …', rndTitle: 'The die is cast!', rndFrom: 'Rolled from {n} games that match your filters.', rndFrom1: 'Only one game matches your filters.', rndAgain: 'Roll again', rndGo: 'Find players', rndClose: 'Close', rndEmptyT: 'Nothing to roll', rndEmpty: 'No game matches the active filters. Reset a few filters, then roll again.', rndPicked: 'Rolled: {n}',
     dcLogin: 'Sign in', dcLoginT: 'Sign in with Discord', anonT: 'Appear anonymously', anonTxt: 'Others then see a randomly drawn name instead of your Discord name: on the website and in the bot’s posts. You still see your real name. The name always stays the same and is yours alone. Where the bot mentions you directly in Discord (@), Discord still shows your account.', anonLbl: 'Appear anonymously', anonAs: 'Others see you as “{n}”.', anonLink: 'Appear anonymously', anonLinkOn: 'Anonymous: {n}', anonOpen: 'Appear anonymously …', nameT: 'How do you want to appear?', nameTxt: 'Others see your name on this website and in the bot’s posts: in games, plays, votes, game searches, campaigns and your own games. You always see your real name yourself.', nameShow: 'Show my Discord name', nameAnon: 'Appear anonymously', nameAs: 'Others see “{n}”', nameLater: 'Until you decide, you appear anonymously. You can change this any time via “Appear anonymously” next to your name.', nameClose: 'Later', joinT: 'Join the N3 Discord first', joinTxt: 'You are not on our Discord server yet. Join it with the invite link, then sign in again.', joinRetry: 'Sign in again', joinBtn: 'Join the Discord server', tabWanted: 'Look for a game', whRound: 'I have it: set up a game', whLater: 'I have it', whRoundT: 'Set up a game of “{n}”', whLaterT: '“{n}”: I have it', whInterestT: 'Join: {n}',
     whRoundTxt: 'The game is created right away and announced in the Discord channel #mitspieler-gesucht. {r} and everyone who wants to play too are already signed up (as far as seats allow).', whLaterTxt: 'We tell {r} in the Discord channel #spiele-gesucht that you have the game. You then arrange a date directly with each other.',
     whInterestTxt: 'We put you on the list. When someone sets up a game, you are in right away (as far as seats allow).', whLogin: 'Answering on the website requires signing in with Discord.', whSendRound: 'Set up game', whSendLater: 'Let them know', whSendInterest: 'I want to play too',
@@ -1855,9 +1925,13 @@ function recentSlides() {
 }
 const recentOk = () => recentSlides().length > 0;
 // Drei Ansichten: Highlights, Zuletzt gespielt, Shelf of Shame. Die Punkte unter dem Pause-Knopf wählen direkt.
-const HL_MODES = ['hl', 'recent', 'shame'];
+const HL_MODES = ['event', 'hl', 'recent', 'shame'];
+// Event-Banner: läuft als eigene Ansicht in der Slideshow, bis der Event-Tag vorbei ist (danach verschwindet es von selbst).
+const EVENT = { id: 'tmn-2027', until: '2027-01-30', date: '2027-01-30', start: '15:00', doors: '13:00' };
+const eventOk = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }) <= EVENT.until;
+if (eventOk()) hlMode = 'event';
 const shameSlides = () => { const d = shameData(); return d ? d.slides : []; };
-const modeOk = (m) => m === 'hl' || (m === 'recent' ? recentOk() : m === 'shame' ? shameSlides().length > 0 : false);
+const modeOk = (m) => m === 'hl' || (m === 'event' ? eventOk() : m === 'recent' ? recentOk() : m === 'shame' ? shameSlides().length > 0 : false);
 const nextMode = () => { for (let i = 1; i <= HL_MODES.length; i++) { const m = HL_MODES[(HL_MODES.indexOf(hlMode) + i) % HL_MODES.length]; if (modeOk(m)) return m; } return 'hl'; };
 function slideItems() {
   if (hlMode === 'recent') return recentSlides().map((r) => ({ id: 'r' + r.k, g: r.g, r, cover: r.cover, nm: r.g ? name(r.g) : String(r.p.game || '?') }));
@@ -1865,7 +1939,7 @@ function slideItems() {
   return highlights.map((g) => ({ id: 'h' + g.id, g, cover: g.cover, nm: name(g) }));
 }
 const slideKey = () => (hlMode === 'recent' ? 'rslide' : hlMode === 'shame' ? 'sslide' : 'slide');
-const modeName = (m) => (m === 'recent' ? T().recTab : m === 'shame' ? 'Shelf of Shame' : 'Highlights');
+const modeName = (m) => (m === 'recent' ? T().recTab : m === 'shame' ? 'Shelf of Shame' : m === 'event' ? T().evTab : 'Highlights');
 function renderHlTabs() {
   if (!modeOk(hlMode)) hlMode = 'hl';
   // Nur die Überschrift der gerade sichtbaren Slideshow, keine Reiter.
@@ -1879,8 +1953,29 @@ function renderHlTabs() {
 let builtFor = null, lastInfoId = null, infoTimer = null;
 const STEP_DEG = 30, FOCUS_SCALE = 1.25;
 function ringOffset(i, idx, N) { let d = i - idx; if (d > N / 2) d -= N; if (d < -N / 2) d += N; return d; }
+let evBuiltFor = null;
+function renderEvent() {
+  const t = T(), el = $('evBanner');
+  const sig = S.lang + '|' + games.length;
+  if (evBuiltFor === sig) return;
+  evBuiltFor = sig;
+  // Cover-Wand aus der eigenen Sammlung, feste Mischung (gleiches Bild bei jedem Besuch).
+  let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const cov = games.filter((g) => g.cover).map((g) => g.cover).filter((c, i, a) => a.indexOf(c) === i).sort(() => rnd() - 0.5);
+  const wall = []; for (let i = 0; cov.length && i < 260; i++) wall.push('<img alt="" src="' + esc(cov[i % cov.length]) + '">');
+  const d = new Date(EVENT.date + 'T12:00:00');
+  const dt = d.toLocaleDateString(de() ? 'de-DE' : 'en-GB', { weekday: 'short', day: 'numeric', month: de() ? '2-digit' : 'short', year: 'numeric' });
+  el.innerHTML = '<div class="ev-wall" aria-hidden="true">' + wall.join('') + '</div><div class="ev-shade"></div>' +
+    '<div class="ev-in"><div class="ev-txt"><div class="ev-k">NERD NEXUS × TOO MANY GAMES</div><h3>Too Many <span>Nerds</span></h3>' +
+    '<div class="ev-line"><span>' + esc(dt) + '</span><span class="ev-sep">·</span><span>' + esc(fill(t.evStart, { t: EVENT.start })) + '</span><span class="ev-sep">·</span><span>' + esc(t.evDrop) + '</span></div><button type="button" class="ev-btn">' + esc(t.evCta) + ' →</button></div>' +
+    '<div class="ev-logos"><img class="t" src="event/too-many-games.png" alt="Too Many Games"><div class="x" aria-hidden="true">×</div><img class="n" src="event/n3.png" alt="Nerd Nexus Nürnberg"></div></div>' +
+    '<div class="ev-foot"><span>' + esc(t.evFootK) + ' <b>' + esc(fill(t.evDoorsK, { t: EVENT.doors })) + '</b> ' + esc(t.evDoors) + '</span></div>';
+}
 function renderSlider() {
   renderHlTabs();
+  const evOn = hlMode === 'event';
+  document.querySelector('.hl').classList.toggle('ev-on', evOn); $('evBanner').hidden = !evOn;
+  if (evOn) { renderEvent(); return; }
   const t = T(), items = slideItems(), N = items.length, sk = slideKey(), idx = (((S[sk] || 0) % N) + N) % N, track = $('track');
   const sig = hlMode + '|' + items.map((x) => x.id).join(',');
   let fresh = false;
@@ -1952,8 +2047,8 @@ function setHlMode(m) {
   const track = $('track');
   clearTimeout(swapTimer);
   if (reduceMotionQ()) { hlMode = m; renderSlider(); return; }
-  track.classList.add('swap'); $('hlH').classList.add('swap');
-  swapTimer = setTimeout(() => { hlMode = m; renderSlider(); requestAnimationFrame(() => { track.classList.remove('swap'); $('hlH').classList.remove('swap'); }); }, 350);
+  track.classList.add('swap'); $('hlH').classList.add('swap'); $('evBanner').classList.add('swap');
+  swapTimer = setTimeout(() => { hlMode = m; renderSlider(); requestAnimationFrame(() => { track.classList.remove('swap'); $('hlH').classList.remove('swap'); $('evBanner').classList.remove('swap'); }); }, 350);
 }
 // Cover eines Gastspiels nicht ladbar -> Anfangsbuchstabe statt kaputtem Bild.
 $('track').addEventListener('error', (e) => { const im = e.target; if (!im || im.tagName !== 'IMG' || im.dataset.ph == null) return; im.hidden = true;
@@ -3968,12 +4063,12 @@ function cpEndedCard(c) {
     (cpMsgs[c.id] ? '<span class="err" role="alert">' + esc(cpMsgs[c.id]) + '</span>' : '') + (actions ? '<div class="actions">' + actions + '</div>' : '') + '</div></article>';
 }
 /* ---------- Ansichten (Tabs) ---------- */
-const currentView = () => (/^#(statistik|stats)$/i.test(location.hash) ? 'stats' : /^#(partys|parties|suche|wanted|kampagnen|campaigns|stammtisch|clubnight)$/i.test(location.hash) ? 'parties' : 'collection');
+const currentView = () => (/^#(statistik|stats)$/i.test(location.hash) ? 'stats' : /^#(partys|parties|suche|wanted|kampagnen|campaigns|stammtisch|clubnight|events?)$/i.test(location.hash) ? 'parties' : 'collection');
 function renderView() {
   const v = currentView();
   $('viewCollection').hidden = v !== 'collection'; $('viewStats').hidden = v !== 'stats'; $('viewParties').hidden = v !== 'parties';
-  const sub = /^#(suche|wanted)$/i.test(location.hash) ? 'wanted' : /^#(kampagnen|campaigns)$/i.test(location.hash) ? 'camps' : /^#(stammtisch|clubnight)$/i.test(location.hash) ? 'stm' : 'rounds';
-  $('subStm').hidden = sub !== 'stm'; $('subRounds').hidden = sub !== 'rounds'; $('subWanted').hidden = sub !== 'wanted'; $('subCamps').hidden = sub !== 'camps';
+  const sub = /^#(suche|wanted)$/i.test(location.hash) ? 'wanted' : /^#(kampagnen|campaigns)$/i.test(location.hash) ? 'camps' : /^#(stammtisch|clubnight)$/i.test(location.hash) ? 'stm' : /^#events?$/i.test(location.hash) ? 'events' : 'rounds';
+  $('subStm').hidden = sub !== 'stm'; $('subRounds').hidden = sub !== 'rounds'; $('subWanted').hidden = sub !== 'wanted'; $('subCamps').hidden = sub !== 'camps'; $('subEvents').hidden = sub !== 'events';
   document.querySelectorAll('#ptSub a').forEach((a) => { if (a.dataset.sub === sub) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.querySelectorAll('#tabs a').forEach((a) => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
@@ -3986,10 +4081,10 @@ $('tabs').addEventListener('click', (e) => {
 $('ptSub').addEventListener('click', (e) => {
   const a = e.target.closest('a[data-sub]'); if (!a) return; e.preventDefault();
   try { history.replaceState(null, '', a.getAttribute('href')); } catch (x) { location.hash = a.getAttribute('href').slice(1); }
-  renderView(); if (a.dataset.sub === 'wanted') renderWanted(); else if (a.dataset.sub === 'camps') renderCamps(); else renderParties();
+  renderView(); if (a.dataset.sub === 'wanted') renderWanted(); else if (a.dataset.sub === 'camps') renderCamps(); else if (a.dataset.sub === 'events') { renderEvPage(); loadEvPicks(); } else renderParties();
   if (a.dataset.sub === 'stm') renderVotes();
 });
-window.addEventListener('hashchange', () => { renderView(); renderSlider(); });
+window.addEventListener('hashchange', () => { renderView(); renderSlider(); if (/^#events?$/i.test(location.hash)) { renderEvPage(); loadEvPicks(); } });
 
 /* ---------- API-Anbindung (Cloudflare Worker) ---------- */
 const adminTok = () => { try { return sessionStorage.getItem('n3-admin') || ''; } catch (e) { return ''; } };
@@ -4398,6 +4493,81 @@ watch('/config/highlights', (cfg) => {
   if (canEdit && !hlDirty) { hlDraft = null; renderAdmin(); }
 }, () => {}, 60000);
 if (adminTok()) api('GET', '/admin/check').then(() => { canEdit = true; renderAdmin(); renderGrid(); renderAdminLink(); renderParties(); loadGeeklist(); loadOwners(); loadQr(); loadEvents(); loadBkAdm(); }).catch(() => { try { sessionStorage.removeItem('n3-admin'); } catch (e) {} });
+/* ---------- Events (#events): offene Spielwünsche fürs Event, „Kann erklären“ / „Will spielen“ ---------- */
+let epData = null, epErr = '', epRemote = [], epRemoteQ = '', epRemoteSt = 'idle', epTimer = null, epBusy = false;
+const evName = () => (me && me.name ? '' : (lsGet('n3-evname') || '').trim());
+const evKeyOf = (gameId, game) => (gameId > 0 ? String(gameId) : 'n:' + String(game).toLowerCase());
+async function loadEvPicks() {
+  try { const nm = evName(); epData = await api('GET', '/event-picks/' + EVENT.id + (nm ? '?name=' + encodeURIComponent(nm) : '')); epErr = ''; }
+  catch (e) { epErr = T().epErr; }
+  renderEvPage();
+}
+function evMine(key) { const x = epData && epData.list.find((r) => r.key === key); return { t: !!(x && x.teach.some((p) => p.me)), p: !!(x && x.play.some((p) => p.me)) }; }
+function evToggles(gameId, game, year) {
+  const t = T(), k = evKeyOf(gameId, game), m = evMine(k), d = ' data-evg="' + esc(JSON.stringify({ gameId: gameId || null, game, year: year || null })) + '"';
+  return '<span class="ev-tg"><button type="button" class="tc" data-evk="teach" aria-pressed="' + m.t + '"' + d + '>🎓 ' + esc(t.evTeach) + '</button><button type="button" class="pl" data-evk="play" aria-pressed="' + m.p + '"' + d + '>🎲 ' + esc(t.evPlay) + '</button></span>';
+}
+function renderEvPage() {
+  const t = T(), dt = new Date(EVENT.date + 'T12:00:00').toLocaleDateString(de() ? 'de-DE' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('evKick').textContent = fill(t.evKick, { d: dt + ' · ' + fill(t.evStart, { t: EVENT.start }) });
+  $('evH').textContent = 'Too Many Nerds';
+  $('evIntro').textContent = t.evIntro;
+  $('evLegend').innerHTML = fill(esc(t.evLegend), { t: '<span class="t">🎓 ' + esc(t.evTeach) + '</span>', p: '<span class="p">🎲 ' + esc(t.evPlay) + '</span>' });
+  const who = $('evWho');
+  if (me && me.name) who.innerHTML = '<p class="meta" style="margin:0">' + esc(fill(t.evAs, { n: me.name })) + '</p>';
+  else if (!who.querySelector('#evNameIn')) who.innerHTML = '<label class="field"><span>' + esc(t.evName) + '</span><input id="evNameIn" maxlength="40" autocomplete="nickname" placeholder="' + esc(t.evNamePh) + '" value="' + esc(evName()) + '"></label>';
+  else { who.querySelector('span').textContent = t.evName; $('evNameIn').placeholder = t.evNamePh; }
+  const list = epData ? epData.list : [];
+  $('cntEvents').textContent = list.length ? String(list.length) : '';
+  const st = $('evState');
+  st.hidden = !(epErr || !epData || !list.length || (epData && !epData.open));
+  st.textContent = epErr || (!epData ? t.evLoading : !epData.open ? t.evClosed : !list.length ? t.evEmpty : '');
+  $('epList').innerHTML = list.map((x) => {
+    const g = x.gameId ? byId[x.gameId] : null, nm = g ? name(g) : x.game;
+    const ppl = x.teach.map((p) => '<span class="t' + (p.me ? ' me' : '') + '">🎓 ' + esc(p.name) + '</span>').join('') + x.play.map((p) => '<span class="p' + (p.me ? ' me' : '') + '">🎲 ' + esc(p.name) + '</span>').join('');
+    return '<li class="ev-row' + (x.teach.length ? ' has-t' : '') + (x.play.length ? ' has-p' : '') + '">' + thumbHtml({ guest: !g, gameId: x.gameId }, g, nm) +
+      '<div><span class="nm">' + esc(nm) + (x.year ? ' <span class="meta">(' + x.year + ')</span>' : '') + (g ? '' : '<span class="src guest">' + esc(t.guestTag) + '</span>') + '<span class="ev-sum">' + esc(fill(t.evN, { t: x.teach.length, p: x.play.length })) + '</span></span><div class="ev-ppl">' + ppl + '</div></div>' +
+      (epData.open ? evToggles(x.gameId, x.game, x.year) : '') + '</li>';
+  }).join('');
+  $('evQ').placeholder = t.evAddPh;
+  renderEvRes();
+}
+function renderEvRes() {
+  const t = T(), raw = ($('evQ').value || '').trim(), q = fold(raw), box = $('evRes');
+  if (q.length < 2 || (epData && !epData.open)) { box.innerHTML = ''; epRemote = []; epRemoteQ = ''; return; }
+  const seen = new Set(), hits = [];
+  for (const g of all.concat(memGames)) {
+    const k = g.id > 0 ? String(g.id) : 'n:' + name(g).toLowerCase(); if (seen.has(k)) continue;
+    if ([g.nDe, g.nEn].some((n) => n && fold(n).includes(q))) { seen.add(k); hits.push(g); if (hits.length >= 8) break; }
+  }
+  let h = hits.map((g) => '<li>' + thumbHtml({ guest: !!g.mem, gameId: g.id }, g.mem ? null : g, name(g)) + '<span class="nm">' + esc(name(g)) + (g.mem ? '<span class="src mem">' + esc(t.memTag) + '</span>' : '') + '</span>' + evToggles(g.id > 0 ? g.id : null, name(g), g.y) + '</li>').join('');
+  if (epRemoteQ !== raw) { epRemote = []; epRemoteSt = 'loading'; epRemoteQ = raw; clearTimeout(epTimer); epTimer = setTimeout(async () => { const rem = await searchRemote(raw); if (epRemoteQ !== raw) return; epRemoteSt = rem ? 'idle' : 'off'; epRemote = (rem || []).filter((r) => !r.e && !seen.has(String(r.id)) && !byId[r.id]).slice(0, 6); renderEvRes(); }, 350); }
+  const free = { id: null, n: raw, y: null, free: true };
+  const list = epRemote.filter((r) => !r.free).concat(epRemote.some((r) => fold(r.n) === q) || hits.some((g) => fold(name(g)) === q) ? [] : [free]);
+  h += list.map((r) => '<li>' + thumbHtml({ guest: true, gameId: r.id }, null, r.n) + '<span class="nm">' + (r.free ? esc(fill(t.stmFree, { n: r.n })) : esc(r.n) + (r.y ? ' <span class="meta">(' + r.y + ')</span>' : '')) + '<span class="src guest">' + esc(t.guestTag) + '</span></span>' + evToggles(r.id || null, r.n, r.y) + '</li>').join('');
+  if (epRemoteSt === 'loading') h += '<li class="meta" style="display:block">' + esc(t.stmBgg) + '</li>';
+  box.innerHTML = h;
+}
+$('evQ').addEventListener('input', renderEvRes);
+$('evWho').addEventListener('change', (e) => { if (e.target.id !== 'evNameIn') return; lsSet('n3-evname', e.target.value.trim().replace(/\s+/g, ' ').slice(0, 40)); loadEvPicks(); });
+$('subEvents').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-evk]'); if (!b || epBusy) return;
+  const t = T(), x = JSON.parse(b.dataset.evg), on = b.getAttribute('aria-pressed') !== 'true';
+  let nm = '';
+  if (!(me && me.name)) {
+    const inp = $('evNameIn'); nm = (inp ? inp.value : '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (nm.length < 2) { $('evState').hidden = false; $('evState').textContent = t.evNeedName; if (inp) inp.focus(); return; }
+    lsSet('n3-evname', nm);
+  }
+  epBusy = true; b.disabled = true;
+  try { epData = await api('POST', '/event-picks/' + EVENT.id, Object.assign({}, x, { kind: b.dataset.evk, on, name: nm })); epErr = ''; }
+  catch (err) { epErr = err.code === 'closed' ? t.evClosed : err.code === 'name_required' ? t.evNeedName : t.epErr; }
+  epBusy = false; renderEvPage();
+});
+$('evBanner').addEventListener('click', () => { try { history.pushState(null, '', '#events'); } catch (x) { location.hash = 'events'; } renderView(); renderEvPage(); loadEvPicks(); window.scrollTo(0, 0); });
+setInterval(() => { if (!document.hidden && currentView() === 'parties' && /^#events?$/i.test(location.hash)) loadEvPicks(); }, 30000);
+loadEvPicks();
+
 })();
 </script>
 
