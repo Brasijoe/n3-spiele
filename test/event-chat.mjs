@@ -17,6 +17,7 @@ http.createServer((req, res) => {
     if (u.pathname === '/channels/CH1') return out({ id: 'CH1', permission_overwrites: [] });
     const j = b ? JSON.parse(b) : null; calls.push({ m: req.method, p: u.pathname + u.search, b: j });
     if (req.method === 'GET' && u.pathname === '/channels/T900/messages') return out(thread.slice(0, Number(u.searchParams.get('limit')) || 50));
+    if (req.method === 'POST' && u.pathname === '/guilds/g1/scheduled-events') return out({ id: 'SE1' });
     if (req.method === 'POST' && u.pathname === '/channels/CH1/messages') return out({ id: '900' });
     if (req.method === 'POST' && u.pathname === '/channels/CH1/messages/900/threads') return out({ id: 'T900' });
     if (req.method === 'POST' && u.pathname === '/channels/T900/messages') { push({ author: { id: 'BOT', bot: true }, content: j.content }); return out({ id: thread[0].id }); }
@@ -34,6 +35,13 @@ assert.equal(r.s, 200); assert.equal(r.j.on, true); assert.equal(r.j.link, 'http
 await call('GET', EV, A);
 assert.equal(calls.filter((c) => c.p.endsWith('/threads')).length, 1, 'thread once');
 assert.match(calls.find((c) => c.p === '/channels/CH1/messages').b.content, /Event-Chat: Too Many Nerds/);
+// Server-Event (oben unter „Events“): einmal, Start 15:00 Berlin = 14:00 UTC, Ende 23:00, Link zum Chat-Thread.
+const se = calls.filter((c) => c.p === '/guilds/g1/scheduled-events');
+assert.equal(se.length, 1, 'scheduled event once');
+assert.equal(se[0].b.scheduled_start_time, '2027-01-30T14:00:00.000Z'); assert.equal(se[0].b.scheduled_end_time, '2027-01-30T22:00:00.000Z');
+assert.equal(se[0].b.entity_type, 3); assert.match(se[0].b.image || '', /^data:image\/jpeg;base64,\/9j/); assert.match(se[0].b.description, /discord\.com\/channels\/g1\/T900/);
+assert.ok(calls.some((c) => c.p === '/channels/T900/messages' && c.m === 'POST' && /discord\.com\/events\/g1\/SE1/.test(c.b.content)));
+thread.length = 0;
 
 // Schreiben von der Webseite: Name nötig, landet im Thread als „**Name** (Web): …“ ohne Erwähnungen.
 r = await call('POST', EV, A, { text: 'Hallo', name: '' }); assert.equal(r.s, 400); assert.equal(r.j.error, 'name_required');

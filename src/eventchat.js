@@ -17,7 +17,50 @@ async function ensure(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS event_chat (event TEXT PRIMARY KEY, thread TEXT, cache TEXT, cache_at INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)').run();
   // Nachrichten von der Webseite: wer sie geschrieben hat (eigene löschen) und der Text ohne „(Web)“-Vorsatz.
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS event_chat_web (msg_id TEXT PRIMARY KEY, event TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)').run();
+  const { results: cols } = await env.DB.prepare('PRAGMA table_info(event_chat)').all();
+  if (!cols.some((c) => c.name === 'sched')) await env.DB.prepare('ALTER TABLE event_chat ADD COLUMN sched TEXT').run();
   tableOk = true;
+}
+
+// Ortszeit Europe/Berlin -> ISO-Zeit (UTC), z. B. ('2027-01-30', '15:00').
+function berlinIso(date, time) {
+  const guess = Date.parse(`${date}T${time}:00Z`);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+  const shown = Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`);
+  return new Date(guess - (shown - guess)).toISOString();
+}
+async function coverImage(env, origin) {
+  try {
+    if (!env.ASSETS) return null;
+    const r = await env.ASSETS.fetch(new Request(origin + '/event/discord-cover.jpg'));
+    if (!r.ok) return null;
+    const u = new Uint8Array(await r.arrayBuffer()); let bin = '';
+    for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return 'data:image/jpeg;base64,' + btoa(bin);
+  } catch { return null; }
+}
+// Offizielles Discord-Server-Event (oben in der Seitenleiste unter „Events“), einmal je Event; verlinkt Seite und Chat-Thread.
+// Bot braucht dafür die Berechtigung „Events erstellen“ (bzw. „Events verwalten“).
+async function ensureScheduled(env, ev, thread, origin) {
+  const guild = String(env.DISCORD_GUILD_ID || '').trim(); if (!guild || !thread) return;
+  const lock = await env.DB.prepare("UPDATE event_chat SET sched = 'pending' WHERE event = ?1 AND sched IS NULL").bind(ev.id).run();
+  if (!lock.meta.changes) return;
+  try {
+    const site = String(env.PUBLIC_URL || origin).replace(/\/$/, '');
+    const body = {
+      name: ev.name, privacy_level: 2, entity_type: 3,
+      entity_metadata: { location: String(env.EVENT_LOCATION || 'Nerd Nexus Nürnberg').slice(0, 100) },
+      scheduled_start_time: berlinIso(ev.date, ev.start), scheduled_end_time: berlinIso(ev.date, ev.end || '23:00'),
+      description: `Nerd Nexus × Too Many Games: Spieleabend, Einlass ab ${ev.doors} Uhr, Start ${ev.start} Uhr.\nSpiele wünschen und sagen, was du erklären kannst: ${site}/#events\nChat zum Event: https://discord.com/channels/${guild}/${thread}`.slice(0, 1000),
+    };
+    const img = await coverImage(env, origin); if (img) body.image = img;
+    const r = await discord(env, 'POST', `/guilds/${guild}/scheduled-events`, body);
+    await env.DB.prepare('UPDATE event_chat SET sched = ?2 WHERE event = ?1').bind(ev.id, r.id).run();
+    await discord(env, 'POST', `/channels/${thread}/messages`, { content: `📅 Das Event steht jetzt auch oben unter „Events“: https://discord.com/events/${guild}/${r.id}`, allowed_mentions: { parse: [] } }).catch(() => {});
+  } catch (e) {
+    console.log('scheduled event failed', e && e.message); lastErr = 'Server-Event: ' + String((e && e.message) || e).slice(0, 180);
+    await env.DB.prepare('UPDATE event_chat SET sched = NULL WHERE event = ?1').bind(ev.id).run();
+  }
 }
 
 // Thread holen oder einmalig anlegen. Gleichzeitige Aufrufe: nur wer die Zeile anlegt, erstellt den Thread.
@@ -79,11 +122,12 @@ async function fetchMessages(env, ev, thread) {
   return { msgs: out, noContent: hidden > 0 && out.every((x) => x.web) };
 }
 
-async function load(env, ev, fresh) {
-  const row = await env.DB.prepare('SELECT thread, cache, cache_at FROM event_chat WHERE event = ?1').bind(ev.id).first();
+async function load(env, ev, fresh, origin) {
+  const row = await env.DB.prepare('SELECT thread, cache, cache_at, sched FROM event_chat WHERE event = ?1').bind(ev.id).first();
   if (!fresh && row && row.cache && Date.now() - row.cache_at < CACHE_MS) return { thread: row.thread, ...JSON.parse(row.cache) };
   const thread = await threadOf(env, ev);
   if (!thread) return { thread: null, msgs: [] };
+  if (!row || !row.sched) await ensureScheduled(env, ev, thread, origin);
   try {
     const d = await fetchMessages(env, ev, thread);
     await env.DB.prepare('UPDATE event_chat SET cache = ?2, cache_at = ?3 WHERE event = ?1').bind(ev.id, JSON.stringify(d), Date.now()).run();
@@ -99,6 +143,7 @@ const out = (env, d, who, adm) => ({
   link: d.thread && env.DISCORD_GUILD_ID ? `https://discord.com/channels/${env.DISCORD_GUILD_ID}/${d.thread}` : '',
   msgs: d.msgs.map(({ who: w, ...m }) => ({ ...m, ...(w && (w === who || adm) ? { own: 1 } : {}) })),
   ...(adm && d.noContent ? { noContent: 1 } : {}),
+  ...(adm && d.thread && lastErr ? { warn: lastErr } : {}),
   ...(adm && !d.thread ? { err: discordOn(env) ? lastErr || 'pending' : 'discord_off' } : {}),
 });
 
@@ -112,7 +157,7 @@ export async function eventChatRoute(req, env, ctx, path, m, ip, h) {
   const adm = req.headers.has('x-admin-token') && (await h.isAdmin(req, env, ip));
   if (m === 'GET') {
     const w = await whoOf(req, env, ip, h, null, false), who = w.err ? '' : w.who;
-    const r = json(out(env, await load(env, ev, false), who, adm)); r.headers.set('cache-control', 'no-store'); return r;
+    const r = json(out(env, await load(env, ev, false, new URL(req.url).origin), who, adm)); r.headers.set('cache-control', 'no-store'); return r;
   }
   if (m === 'POST') {
     if (!discordOn(env)) return fail(503, 'chat_off');
@@ -127,7 +172,7 @@ export async function eventChatRoute(req, env, ctx, path, m, ip, h) {
     const name = w.name.replace(/[*_`~|\\]/g, '');
     const msg = await discord(env, 'POST', `/channels/${thread}/messages`, { content: `**${name}** (Web): ${text}`, allowed_mentions: { parse: [] } });
     await env.DB.prepare('INSERT INTO event_chat_web(msg_id, event, who, name, text, created_at) VALUES(?1,?2,?3,?4,?5,?6)').bind(msg.id, ev.id, w.who, w.name, text, new Date().toISOString()).run();
-    return json(out(env, await load(env, ev, true), w.who, adm));
+    return json(out(env, await load(env, ev, true, new URL(req.url).origin), w.who, adm));
   }
   if (m === 'DELETE') {
     // Eigene Web-Nachricht löschen; Admin: jede Nachricht (für fremde braucht der Bot „Nachrichten verwalten“).
@@ -140,7 +185,7 @@ export async function eventChatRoute(req, env, ctx, path, m, ip, h) {
     try { await discord(env, 'DELETE', `/channels/${thread}/messages/${id}`); }
     catch (e) { if (!/discord 404/.test(String(e && e.message))) return fail(502, 'discord_failed'); }
     await env.DB.prepare('DELETE FROM event_chat_web WHERE msg_id = ?1').bind(id).run();
-    return json(out(env, await load(env, ev, true), w.who, adm));
+    return json(out(env, await load(env, ev, true, new URL(req.url).origin), w.who, adm));
   }
   return fail(405, 'method_not_allowed');
 }

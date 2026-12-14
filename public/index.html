@@ -4899,7 +4899,7 @@ function renderChat() {
   }
   box.innerHTML = h || '<p class="ec-empty">' + esc(t.ecEmpty) + '</p>';
   if (atEnd || !box.dataset.done) { box.scrollTop = box.scrollHeight; box.dataset.done = '1'; }
-  const st = $('ecState'); if (ecData.noContent && canEdit) { st.hidden = false; st.textContent = t.ecNoContent; } else if (!st.dataset.err) st.hidden = true;
+  const st = $('ecState'); if ((ecData.noContent || ecData.warn) && canEdit) { st.hidden = false; st.textContent = [ecData.noContent ? t.ecNoContent : '', ecData.warn || ''].filter(Boolean).join(' · '); } else if (!st.dataset.err) st.hidden = true;
 }
 function ecMsg(txt) { const st = $('ecState'); st.hidden = !txt; st.textContent = txt || ''; if (txt) st.dataset.err = '1'; else delete st.dataset.err; }
 $('ecIn').addEventListener('input', (e) => { const a = e.target; a.style.height = 'auto'; a.style.height = Math.max(44, Math.min(a.scrollHeight + 2, 140)) + 'px'; });
