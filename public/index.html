@@ -183,11 +183,11 @@ dialog.info .exp-list li { white-space: normal; }
 .bgg { min-width: 44px; min-height: 44px; border-radius: 8px; border: 1px solid var(--line-strong); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; text-decoration: none; color: var(--fg); }
 .more { display: flex; justify-content: center; }
 .recent { padding: 26px 28px; display: flex; flex-direction: column; gap: 12px; }
-.play { display: grid; grid-template-columns: minmax(180px, 2.4fr) 112px 96px 88px 76px minmax(0, 2fr) auto; gap: 6px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.play { display: grid; grid-template-columns: minmax(180px, 2.4fr) 112px 96px 88px 76px minmax(0, 2fr) 68px; gap: 6px 16px; align-items: center; min-height: 55px; box-sizing: border-box; padding: 12px 0; border-top: 1px solid var(--line); }
 .play strong { color: var(--fg); }
 .play > .src { justify-self: start; }
 .play .extra { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
-@media (max-width: 760px) { .play { display: flex; flex-wrap: wrap; gap: 6px 14px; } .play strong { flex: 1 0 100%; } .play > span:empty { display: none; } }
+@media (max-width: 760px) { .play { display: flex; flex-wrap: wrap; gap: 6px 14px; position: relative; } .play strong { flex: 1 0 100%; } .play:has(.own button) strong { padding-right: 72px; box-sizing: border-box; } .play .own { position: absolute; top: 9px; right: 0; } .play > span:empty { display: none; } }
 footer.wrap { padding-block: 0 40px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); }
 .bgglogo { display: inline-flex; background: #fff; border-radius: 8px; padding: 10px 16px; }
 .bgglogo img { height: 48px; width: auto; display: block; }
@@ -512,8 +512,11 @@ dialog.info form.mg { display: flex; flex-direction: column; gap: 12px; }
 .auth-box .btn-discord, #joinLink { background: #5865f2; color: #fff; border: 0; min-height: 40px; text-transform: none; letter-spacing: 0; }
 .auth-box .or { flex: 1 1 100%; font-size: 13px; color: var(--text); }
 .auth-box .linkbtn, .linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--club); text-decoration: underline; cursor: pointer; }
-.play .own { display: flex; gap: 6px; }
-.play .own .btn { min-height: 32px; font-size: 13px; }
+.play .own { display: flex; gap: 4px; justify-content: flex-end; justify-self: end; white-space: nowrap; }
+.play .own .btn { min-height: 30px; padding: 0 10px; font-size: 13px; }
+/* Symbol-Knöpfe (✎ / 🗑): feste Breite, damit alle Zeilen gleich ausgerichtet bleiben. */
+.play .own .ic-btn { width: 30px; height: 30px; min-height: 30px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; }
+.play .own .ic-btn:hover { color: var(--fg); border-color: var(--fg); }
 dialog.info form.pe { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 dialog.info form.pe .wide { grid-column: 1 / -1; }
 .gl-list { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2275,7 +2278,7 @@ function renderGrid() {
 }
 
 function renderPlays() {
-  const t = T();
+  const t = T(), edBtn = (p) => '<button type="button" class="ic-btn" data-pe="' + esc(p.id) + '" title="' + esc(t.edit) + '" aria-label="' + esc(t.edit) + '">✎</button>';
   $('recentState').textContent = dbState === 'off' ? t.recentOff : plays.length ? '' : dbState === 'ready' ? t.recentEmpty : '…';
   $('recentState').hidden = !$('recentState').textContent;
   $('plays').innerHTML = plays.slice(0, 20).map((p) => {
@@ -2283,8 +2286,8 @@ function renderPlays() {
       // Feste Spalten: Dauer bleibt als leere Zelle stehen, Erstpartie/Sieg/Notiz teilen sich die letzte Spalte.
       '<span>' + (Number(p.duration) > 0 ? esc(p.duration + ' ' + t.min) : '') + '</span>' +
       '<span class="extra">' + (p.firstPlay ? '<span class="meta">' + esc(t.firstTag) + '</span>' : '') + (p.winner ? '<span>' + esc(t.win + p.winner) + '</span>' : '') + (p.note ? '<span class="meta">' + esc(p.note) + '</span>' : '') + '</span>' +
-      (canEdit && p.id ? '<span class="own"><button type="button" class="btn btn-quiet" data-pe="' + esc(p.id) + '">' + esc(t.edit) + '</button><button type="button" class="btn ' + (pendingDel === p.id ? 'btn-primary' : 'btn-quiet') + '" style="min-height:32px;font-size:13px" data-hdel="' + esc(p.id) + '">' + esc(pendingDel === p.id ? t.delConfirm : t.del) + '</button></span>'
-        : isMine('plays', p.id) ? '<span class="own"><button type="button" class="btn btn-quiet" data-pe="' + esc(p.id) + '">' + esc(t.edit) + '</button></span>' : '<span></span>') + '</div>';
+      (canEdit && p.id ? '<span class="own">' + edBtn(p) + (pendingDel === p.id ? '<button type="button" class="btn btn-primary" data-hdel="' + esc(p.id) + '">' + esc(t.delConfirm) + '</button>' : '<button type="button" class="ic-btn" data-hdel="' + esc(p.id) + '" title="' + esc(t.del) + '" aria-label="' + esc(t.del) + '">🗑</button>') + '</span>'
+        : isMine('plays', p.id) ? '<span class="own">' + edBtn(p) + '</span>' : '<span></span>') + '</div>';
   }).join('');
 }
 $('plays').addEventListener('click', async (e) => {
