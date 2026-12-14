@@ -583,6 +583,14 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .ev-l .ev-who .field, .ev-l .stm-add .field { max-width: none; width: 100%; }
 .ev-l .stm-res li:has(.ev-tg) { grid-template-columns: 40px minmax(0, 1fr); }
 .ev-l .stm-res .ev-tg { grid-column: 1 / -1; justify-content: flex-start; }
+@media (min-width: 801px) {
+  .ev-l .stm-add { z-index: 30; }
+  .ev-l #evRes { position: absolute; left: 0; top: 100%; width: min(820px, calc(100vw - 60px)); max-height: 560px; overflow: auto; margin-top: 6px; padding: 8px; gap: 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.18); box-sizing: border-box; }
+  .ev-l #evRes li { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; padding: 8px 12px; }
+  .ev-l #evRes .th { width: 64px; height: 64px; font-size: 20px; }
+  .ev-l #evRes .nm { font-size: 17px; }
+  .ev-l #evRes .ev-tg { grid-column: auto; justify-content: flex-end; }
+}
 .ev-lh { font-size: 16px; margin: 2px 0 10px; }
 .ev-r .ev-list { margin: 0; }
 .ev-r .ev-list .ev-row { grid-template-columns: 40px minmax(150px, 1fr) minmax(0, 1.4fr) auto auto; padding: 8px 10px; gap: 10px; }
@@ -771,7 +779,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .stm-add { position: relative; max-width: 520px; }
 .stm-add input { width: 100%; box-sizing: border-box; }
 .stm-res { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.stm-res:empty { display: none; }
+.stm-res:empty, .stm-res[hidden] { display: none; }
 .stm-res li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--bg); }
 .stm-res .th { width: 40px; height: 40px; border-radius: 6px; background: var(--cover); object-fit: contain; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--muted); }
 .stm-res .nm { font-weight: 700; color: var(--fg); overflow-wrap: anywhere; }
@@ -4916,6 +4924,10 @@ function renderEvRes() {
   box.innerHTML = h;
 }
 $('evQ').addEventListener('input', renderEvRes);
+// Trefferliste schwebt am Desktop über der Seite: Klick daneben oder Esc blendet sie aus, Fokus ins Suchfeld zeigt sie wieder.
+$('evQ').addEventListener('focus', () => { $('evRes').hidden = false; });
+document.addEventListener('click', (e) => { if (!e.target.closest('#subEvents .stm-add')) $('evRes').hidden = true; });
+$('evQ').addEventListener('keydown', (e) => { if (e.key === 'Escape') $('evRes').hidden = true; });
 async function epSaveRange(inp) {
   const t = T(), r = plRead(inp);
   if (r.err) { $('evState').hidden = false; $('evState').textContent = r.err; inp.focus(); return; }
