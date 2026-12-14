@@ -1,7 +1,8 @@
-// Event-Chat: ein Discord-Thread je Event, gespiegelt auf der Events-Seite.
-// Der Bot legt den Thread beim ersten Aufruf im Runden-Kanal an (Startnachricht + öffentlicher Thread).
+// Event-Chat: ein eigener Discord-Kanal je Event (für alle in der Seitenleiste), gespiegelt auf der Events-Seite.
+// Der Bot legt den Kanal beim ersten Aufruf an, in der Kategorie des Runden-Kanals. Braucht „Kanäle verwalten“,
+// zum Sperren nach dem Event zusätzlich „Rollen verwalten“. Spalte „thread“ = Kanal-ID (historischer Name).
 // Die Seite liest die letzten Nachrichten (zwischengespeichert, damit nicht jeder Besucher Discord abfragt).
-// Wer nicht in Discord ist, schreibt auf der Seite; der Bot postet das im Thread als „**Name** (Web): …“.
+// Wer nicht in Discord ist, schreibt auf der Seite; der Bot postet das im Kanal als „**Name** (Web): …“.
 // Lesen fremder Nachrichten braucht im Discord Developer Portal die Option „Message Content Intent“.
 // Namen auf der Seite: wer auf der Seite angemeldet war, mit dem öffentlichen Namen (Pseudonym bei „Anonym“),
 // alle anderen Discord-Leute als „Discord-Nutzer“ (Seite ist öffentlich, Discord-Namen nicht ungefragt zeigen).
@@ -21,14 +22,15 @@ async function ensure(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS event_chat_web (msg_id TEXT PRIMARY KEY, event TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)').run();
   const { results: cols } = await env.DB.prepare('PRAGMA table_info(event_chat)').all();
   if (!cols.some((c) => c.name === 'closed')) await env.DB.prepare('ALTER TABLE event_chat ADD COLUMN closed INTEGER').run();
+  if (!cols.some((c) => c.name === 'kind')) await env.DB.prepare('ALTER TABLE event_chat ADD COLUMN kind TEXT').run();
   if (!cols.some((c) => c.name === 'repost')) await env.DB.prepare('ALTER TABLE event_chat ADD COLUMN repost TEXT').run();
   tableOk = true;
 }
 
-const starter = (ev) => `💬 **Event-Chat: ${ev.name}** (${ev.date.split('-').reverse().join('.')}, Einlass ab ${ev.doors} Uhr)\nFragen, Absprachen, wer bringt was mit: alles im Thread. Nachrichten von der Webseite erscheinen dort mit „(Web)“.`;
+const starter = (ev) => `💬 **Event-Chat: ${ev.name}** (${ev.date.split('-').reverse().join('.')}, Einlass ab ${ev.doors} Uhr)\nFragen, Absprachen, wer bringt was mit: alles hier im Kanal. Nachrichten von der Webseite erscheinen hier mit „(Web)“.`;
 
-// Admin: Hinweis auf den Chat unten im Kanal neu posten (der Thread selbst bleibt). Der vorige Neu-Post wird gelöscht.
-// Gibt es den Thread in Discord noch? Wenn er gelöscht wurde, Eintrag entfernen, damit ein neuer angelegt wird.
+// Admin: Hinweis auf den Chat unten im Kanal neu posten (der Kanal selbst bleibt). Der vorige Neu-Post wird gelöscht.
+// Gibt es den Kanal in Discord noch? Wenn er gelöscht wurde, Eintrag entfernen, damit ein neuer angelegt wird.
 async function alive(env, ev, thread) {
   try { await discord(env, 'GET', `/channels/${thread}`); return true; }
   catch (e) {
@@ -37,35 +39,44 @@ async function alive(env, ev, thread) {
     return false;
   }
 }
-// Angemeldete Discord-Leute in den Thread aufnehmen, damit er bei ihnen in der Seitenleiste steht.
-const join = (env, thread, who) => (/^d\d+$/.test(who || '') ? discord(env, 'PUT', `/channels/${thread}/thread-members/${who.slice(1)}`).catch(() => {}) : null);
+const slug = (s) => String(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 90) || 'event';
+// Schreiben für @everyone sperren (Senden + in Threads senden). Braucht beim Bot „Rollen verwalten“.
+const DENY_SEND = String((1n << 11n) | (1n << 38n) | (1n << 35n) | (1n << 36n));
 
 async function repost(env, ev, thread) {
   const ch = channelIds(env)[0], row = await env.DB.prepare('SELECT repost FROM event_chat WHERE event = ?1').bind(ev.id).first();
   if (row && row.repost) await discord(env, 'DELETE', `/channels/${ch}/messages/${row.repost}`).catch(() => {});
-  // Archivierten Thread wieder öffnen, damit er in der Seitenleiste auftaucht.
-  await discord(env, 'PATCH', `/channels/${thread}`, { archived: false }).catch(() => {});
   const msg = await discord(env, 'POST', `/channels/${ch}/messages`, { content: `${starter(ev)}\n👉 Zum Chat: <#${thread}>`, allowed_mentions: { parse: [] } });
   await env.DB.prepare('UPDATE event_chat SET repost = ?2 WHERE event = ?1').bind(ev.id, msg.id).run();
 }
 
-// Nach dem Eventtag einmal: Abschlussnotiz, Thread archivieren und sperren (bleibt lesbar), Neu-Post im Kanal löschen.
+// Nach dem Eventtag einmal: Abschlussnotiz, Kanal für alle schreibgeschützt (bleibt lesbar), Neu-Post im Kanal löschen.
 async function closeThread(env, ev) {
   const row = await env.DB.prepare('SELECT thread, repost, closed FROM event_chat WHERE event = ?1').bind(ev.id).first();
   if (!row || !row.thread || row.thread === 'pending' || row.closed || !discordOn(env)) return;
   const lock = await env.DB.prepare('UPDATE event_chat SET closed = 1 WHERE event = ?1 AND closed IS NULL').bind(ev.id).run();
   if (!lock.meta.changes) return;
   await discord(env, 'POST', `/channels/${row.thread}/messages`, { content: `🎲 ${ev.name} ist vorbei, danke an alle! Der Chat wird geschlossen, nachlesen geht weiter.`, allowed_mentions: { parse: [] } }).catch(() => {});
-  await discord(env, 'PATCH', `/channels/${row.thread}`, { archived: true, locked: true }).catch((e) => console.log('event chat close failed', e && e.message));
+  await discord(env, 'PUT', `/channels/${row.thread}/permissions/${env.DISCORD_GUILD_ID}`, { type: 0, allow: '0', deny: DENY_SEND }).catch((e) => console.log('event chat close failed', e && e.message));
   if (row.repost) await discord(env, 'DELETE', `/channels/${channelIds(env)[0]}/messages/${row.repost}`).catch(() => {});
   await env.DB.prepare('UPDATE event_chat SET cache_at = 0 WHERE event = ?1').bind(ev.id).run();
 }
 
-// Thread holen oder einmalig anlegen. Gleichzeitige Aufrufe: nur wer die Zeile anlegt, erstellt den Thread.
+// Kanal holen oder einmalig anlegen (eigener Textkanal fürs Event, für alle in der Seitenleiste sichtbar,
+// in derselben Kategorie wie der Runden-Kanal). Gleichzeitige Aufrufe: nur wer die Zeile anlegt, erstellt ihn.
+// Früher war der Chat ein Thread: der wird mit Hinweis auf den neuen Kanal archiviert, der Kanal neu angelegt.
 async function threadOf(env, ev) {
-  const row = await env.DB.prepare('SELECT thread FROM event_chat WHERE event = ?1').bind(ev.id).first();
-  if (row && row.thread && row.thread !== 'pending') return row.thread;
-  if (!discordOn(env)) return null;
+  let moved = null, row = await env.DB.prepare('SELECT thread, kind, repost FROM event_chat WHERE event = ?1').bind(ev.id).first();
+  if (row && row.thread && row.thread !== 'pending' && row.kind === 'channel') return row.thread;
+  if (!discordOn(env) || !env.DISCORD_GUILD_ID) return null;
+  if (row && row.thread && row.thread !== 'pending') {
+    const gone = await env.DB.prepare("DELETE FROM event_chat WHERE event = ?1 AND thread = ?2 AND (kind IS NULL OR kind != 'channel')").bind(ev.id, row.thread).run();
+    if (!gone.meta.changes) return null;
+    const old = row.thread, ch0 = channelIds(env)[0];
+    if (row.repost) await discord(env, 'DELETE', `/channels/${ch0}/messages/${row.repost}`).catch(() => {});
+    moved = old;
+    row = null;
+  }
   // Hängengebliebenes „pending“ (Anlegen abgebrochen) nach einer Minute aufräumen.
   if (row && row.thread === 'pending') {
     const old = await env.DB.prepare("DELETE FROM event_chat WHERE event = ?1 AND thread = 'pending' AND created_at < ?2").bind(ev.id, new Date(Date.now() - 60000).toISOString()).run();
@@ -74,11 +85,17 @@ async function threadOf(env, ev) {
   const ins = await env.DB.prepare("INSERT OR IGNORE INTO event_chat(event, thread, created_at) VALUES(?1, 'pending', ?2)").bind(ev.id, new Date().toISOString()).run();
   if (!ins.meta.changes) return null;
   try {
-    const ch = channelIds(env)[0];
-    const msg = await discord(env, 'POST', `/channels/${ch}/messages`, { content: starter(ev), allowed_mentions: { parse: [] } });
-    const th = await discord(env, 'POST', `/channels/${ch}/messages/${msg.id}/threads`, { name: `${ev.name} · Event-Chat`.slice(0, 100), auto_archive_duration: 10080 });
-    await env.DB.prepare('UPDATE event_chat SET thread = ?2 WHERE event = ?1').bind(ev.id, th.id).run();
-    return th.id;
+    const ch = channelIds(env)[0], base = await discord(env, 'GET', `/channels/${ch}`);
+    const nc = await discord(env, 'POST', `/guilds/${env.DISCORD_GUILD_ID}/channels`, { name: slug(ev.name), type: 0, topic: `Event-Chat: ${ev.name}, ${ev.date.split('-').reverse().join('.')}`, ...(base.parent_id ? { parent_id: base.parent_id } : {}) });
+    await discord(env, 'POST', `/channels/${nc.id}/messages`, { content: starter(ev), allowed_mentions: { parse: [] } }).catch(() => {});
+    await env.DB.prepare("UPDATE event_chat SET thread = ?2, kind = 'channel' WHERE event = ?1").bind(ev.id, nc.id).run();
+    // Alten Thread (Vorversion) mit Hinweis schließen; die Startnachricht im Runden-Kanal verweist dann auf den neuen Kanal.
+    if (moved) {
+      const old = moved;
+      await discord(env, 'POST', `/channels/${old}/messages`, { content: `➡️ Der Event-Chat ist umgezogen: <#${nc.id}>`, allowed_mentions: { parse: [] } }).catch(() => {});
+      await discord(env, 'PATCH', `/channels/${old}`, { archived: true, locked: true }).catch(() => {});
+    }
+    return nc.id;
   } catch (e) {
     console.log('event chat thread failed', e && e.message); lastErr = String((e && e.message) || e).slice(0, 200);
     await env.DB.prepare('DELETE FROM event_chat WHERE event = ?1').bind(ev.id).run();
@@ -127,7 +144,7 @@ async function fetchMessages(env, ev, thread) {
 async function load(env, ev, fresh) {
   const row = await env.DB.prepare('SELECT thread, cache, cache_at FROM event_chat WHERE event = ?1').bind(ev.id).first();
   if (!fresh && row && row.cache && Date.now() - row.cache_at < CACHE_MS) return { thread: row.thread, ...JSON.parse(row.cache) };
-  // Nach dem Event keinen neuen Thread mehr anlegen.
+  // Nach dem Event keinen neuen Kanal mehr anlegen.
   const thread = today(env) > ev.date ? (row && row.thread && row.thread !== 'pending' ? row.thread : null) : await threadOf(env, ev);
   if (!thread) return { thread: null, msgs: [] };
   try {
@@ -164,7 +181,6 @@ export async function eventChatRoute(req, env, ctx, path, m, ip, h) {
     let thread = await threadOf(env, ev);
     if (thread && !(await alive(env, ev, thread))) thread = await threadOf(env, ev);
     if (!thread) return json({ error: 'chat_off', detail: lastErr || 'Discord nicht erreichbar' }, 503);
-    const w = await whoOf(req, env, ip, h, null, false); await join(env, thread, w.who);
     try { await repost(env, ev, thread); } catch (e) { return json({ error: 'discord_failed', detail: String((e && e.message) || e).slice(0, 200) }, 502); }
     return json({ ok: true, ...out(env, await load(env, ev, true), '', adm) });
   }
@@ -186,7 +202,6 @@ export async function eventChatRoute(req, env, ctx, path, m, ip, h) {
     const thread = await threadOf(env, ev); if (!thread) return fail(503, 'chat_off');
     const name = w.name.replace(/[*_`~|\\]/g, '');
     const msg = await discord(env, 'POST', `/channels/${thread}/messages`, { content: `**${name}** (Web): ${text}`, allowed_mentions: { parse: [] } });
-    await join(env, thread, w.who);
     await env.DB.prepare('INSERT INTO event_chat_web(msg_id, event, who, name, text, created_at) VALUES(?1,?2,?3,?4,?5,?6)').bind(msg.id, ev.id, w.who, w.name, text, new Date().toISOString()).run();
     return json(out(env, await load(env, ev, true), w.who, adm));
   }

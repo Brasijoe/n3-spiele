@@ -14,7 +14,7 @@ http.createServer((req, res) => {
     let m;
     if ((m = u.pathname.match(/^\/guilds\/g1\/members\/(\d+)$/))) { const x = USERS[m[1]]; return x ? out({ user: { id: m[1], username: x.username, global_name: x.global_name }, nick: x.nick, roles: x.roles }) : out({}, 404); }
     if (u.pathname === '/guilds/g1/roles') return out([{ id: 'g1', permissions: '1024' }, { id: '777', permissions: '0' }]);
-    if (u.pathname === '/channels/CH1') return out({ id: 'CH1', permission_overwrites: [] });
+    if (req.method === 'GET' && u.pathname === '/channels/CH1') return out({ id: 'CH1', parent_id: 'CAT1', permission_overwrites: [] });
     const j = b ? JSON.parse(b) : null; calls.push({ m: req.method, p: u.pathname + u.search, b: j });
     if (req.method === 'GET' && u.pathname === '/channels/T900/messages') return out(thread.slice(0, Number(u.searchParams.get('limit')) || 50));
     if (req.method === 'POST' && u.pathname === '/channels/CH1/messages') return out({ id: String(900 + calls.filter((c) => c.p === '/channels/CH1/messages' && c.m === 'POST').length - 1) });
@@ -22,7 +22,8 @@ http.createServer((req, res) => {
     if (req.method === 'PUT' && u.pathname.startsWith('/channels/T900/thread-members/')) { res.writeHead(204); return res.end(); }
     if (req.method === 'PATCH' && u.pathname === '/channels/T900') return out({ id: 'T900' });
     if (req.method === 'DELETE' && u.pathname.startsWith('/channels/CH1/messages/')) { res.writeHead(204); return res.end(); }
-    if (req.method === 'POST' && /^\/channels\/CH1\/messages\/\d+\/threads$/.test(u.pathname)) { gone = false; return out({ id: 'T900' }); }
+    if (req.method === 'POST' && u.pathname === '/guilds/g1/channels') { gone = false; return out({ id: 'T900' }); }
+    if (req.method === 'PUT' && u.pathname === '/channels/T900/permissions/g1') { res.writeHead(204); return res.end(); }
     if (req.method === 'POST' && u.pathname === '/channels/T900/messages') { push({ author: { id: 'BOT', bot: true }, content: j.content }); return out({ id: thread[0].id }); }
     if (req.method === 'DELETE' && (m = u.pathname.match(/^\/channels\/T900\/messages\/(\d+)$/))) { const i = thread.findIndex((x) => x.id === m[1]); if (i < 0) return out({}, 404); thread.splice(i, 1); res.writeHead(204); return res.end(); }
     out({}, 404);
