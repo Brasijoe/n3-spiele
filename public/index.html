@@ -547,6 +547,27 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 @media (max-width: 520px) { .rnd-res { grid-template-columns: 1fr; } .rnd-cv { max-width: 220px; width: 100%; justify-self: center; } .rnd-info { align-items: center; text-align: center; } .rnd-info .pills { justify-content: center; } .rnd-info .bgg { align-self: center; } }
 #rndEmpty { margin: 12px 0 0; }
 @media (prefers-reduced-motion: reduce) { .dice-scene, .dice-shadow, .dice.spin, .rnd-cv::before, .rnd-res.pop, dialog.rnd-dlg[open], .rnd-btn:hover svg { animation: none; } .rnd-conf { display: none; } }
+/* Event-Banner als eigene Slideshow-Ansicht (Cover-Wand, Too Many Nerds) */
+.hl.ev-on .track, .hl.ev-on .arrow, .hl.ev-on .slide-info, .hl.ev-on .hl-actions { display: none !important; }
+.ev { position: relative; box-sizing: border-box; height: 460px; margin-inline: 28px; overflow: hidden; background: #111; border-radius: 10px; container-type: inline-size; transition: opacity .35s ease; }
+.ev.swap { opacity: 0; }
+.ev .ev-wall { position: absolute; left: -40px; top: -60px; right: -40px; bottom: -60px; display: grid; grid-template-columns: repeat(auto-fill, 76px); grid-auto-rows: 76px; transform: rotate(-4deg); }
+.ev .ev-wall img { width: 76px; height: 76px; object-fit: cover; filter: saturate(.8) brightness(.55); display: block; }
+.ev .ev-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,10,10,.25) 0%, rgba(10,10,10,.85) 30%, rgba(10,10,10,.85) 72%, rgba(10,10,10,.3) 100%); }
+.ev .ev-in { position: absolute; inset: 0 0 52px; display: flex; align-items: center; justify-content: center; gap: 4cqw; padding: 20px 28px; }
+.ev .ev-txt { min-width: 0; }
+.ev .ev-k { font: 600 clamp(12px, 1.5cqw, 20px) "Archivo Narrow", sans-serif; letter-spacing: .35em; color: #e8891c; }
+.ev h3 { font: 400 clamp(60px, 10.5cqw, 170px)/.8 "Bebas Neue", sans-serif; color: #f5f1e6; margin: 8px 0 0; letter-spacing: 2px; }
+.ev h3 span { color: #e8891c; display: block; }
+.ev .ev-line { font: 600 clamp(14px, 1.8cqw, 25px) "Archivo Narrow", sans-serif; color: #f5f1e6; letter-spacing: .06em; margin-top: 14px; border-top: 3px solid #e8891c; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.ev .ev-logos { flex: none; box-sizing: border-box; height: min(320px, 24cqw); aspect-ratio: 420 / 380; background: #f5f1e6; box-shadow: 12px 12px 0 #e8891c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4%; }
+.ev .ev-logos .t { width: 62%; } .ev .ev-logos .n { width: 32%; }
+.ev .ev-logos .x { font: 400 clamp(20px, 3cqw, 40px)/1 "Bebas Neue", sans-serif; color: #111; }
+.ev .ev-foot { position: absolute; left: 0; right: 0; bottom: 0; background: #111; border-top: 3px solid #e8891c; color: #f5f1e6; font: 600 clamp(13px, 1.5cqw, 20px) "Archivo Narrow", sans-serif; letter-spacing: .12em; padding: 14px 28px; text-transform: uppercase; }
+.ev .ev-foot b { color: #e8891c; font-weight: 600; }
+@container (max-width: 640px) { .ev .ev-in { flex-direction: column-reverse; gap: 22px; } .ev .ev-logos { height: 130px; box-shadow: 7px 7px 0 #e8891c; } .ev h3 { font-size: 19cqw; } .ev .ev-k { font-size: 11px; letter-spacing: .25em; } .ev .ev-line { font-size: 14px; gap: 2px 12px; } .ev .ev-sep { display: none; } .ev .ev-shade { background: rgba(10,10,10,.82); } }
+@media (max-width: 720px) { .ev { height: 460px; margin-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { .ev { transition: none; } }
 .hl .hl-title { min-height: 44px; display: flex; align-items: center; }
 .hl-ctl { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .hl-dots { display: flex; flex-direction: column; align-items: center; }
@@ -677,10 +698,11 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-inline:28px">
       <h2 id="hlH" class="hl-title">Highlights</h2>
       <div class="hl-ctl"><button type="button" class="icon-btn" id="autoBtn" aria-pressed="false" style="min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center"></button>
-        <div class="hl-dots" id="hlDots" role="group"><button type="button" data-hlm="hl"></button><button type="button" data-hlm="recent"></button><button type="button" data-hlm="shame"></button></div></div>
+        <div class="hl-dots" id="hlDots" role="group"><button type="button" data-hlm="hl"></button><button type="button" data-hlm="recent"></button><button type="button" data-hlm="shame"></button><button type="button" data-hlm="event"></button></div></div>
     </div>
     <div class="stage">
       <div class="track" id="track"></div>
+      <div class="ev" id="evBanner" hidden></div>
       <button type="button" class="arrow prev" id="prev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
       <button type="button" class="arrow next" id="next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
     </div>
@@ -1215,7 +1237,7 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 <script>
 (async function () {
 const TXT = {
-  de: { hlDots: 'Ansicht der Slideshow', shNever: 'Seit Nov. 26 noch nicht im Club gespielt', shSub: 'Diese Spiele stehen im Regal und wurden noch nie im Club gespielt. Jeden Monat holen wir zwei davon ins Rampenlicht – je besser die BGG-Wertung, desto größer die Chance.', shAll: 'Alle {n} ungespielten Spiele zeigen', shAll1: 'Das ungespielte Spiel zeigen', shTag: 'Spotlight im {m}', shDust: 'Seit {d} im Regal', shDone: 'Diesen Monat gespielt – eins weniger im Regal der Schande!', shFind: 'Mitspieler suchen', shAllDone: 'Jedes Spiel der Sammlung wurde schon mindestens einmal gespielt. Das Regal der Schande ist leer!', shCard: 'Shelf of Shame', rndBtn: 'Zufallsspiel', rndBtnT: 'Ein zufälliges Spiel aus den gefilterten Spielen würfeln', rndRolling: 'Es wird gewürfelt …', rndTitle: 'Der Würfel ist gefallen!', rndFrom: 'Gewürfelt aus {n} Spielen, die zu deinen Filtern passen.', rndFrom1: 'Nur ein Spiel passt zu deinen Filtern.', rndAgain: 'Nochmal würfeln', rndGo: 'Mitspieler suchen', rndClose: 'Schließen', rndEmptyT: 'Nichts zu würfeln', rndEmpty: 'Kein Spiel passt zu den aktiven Filtern. Setz ein paar Filter zurück und würfle dann noch einmal.', rndPicked: 'Gewürfelt: {n}',
+  de: { evTab: 'Event', evStart: 'Start {t} Uhr', evDrop: 'Einfach vorbeikommen', evDoorsK: 'Einlass ab {t} Uhr', evDoors: '– komm gern schon früher!', hlDots: 'Ansicht der Slideshow', shNever: 'Seit Nov. 26 noch nicht im Club gespielt', shSub: 'Diese Spiele stehen im Regal und wurden noch nie im Club gespielt. Jeden Monat holen wir zwei davon ins Rampenlicht – je besser die BGG-Wertung, desto größer die Chance.', shAll: 'Alle {n} ungespielten Spiele zeigen', shAll1: 'Das ungespielte Spiel zeigen', shTag: 'Spotlight im {m}', shDust: 'Seit {d} im Regal', shDone: 'Diesen Monat gespielt – eins weniger im Regal der Schande!', shFind: 'Mitspieler suchen', shAllDone: 'Jedes Spiel der Sammlung wurde schon mindestens einmal gespielt. Das Regal der Schande ist leer!', shCard: 'Shelf of Shame', rndBtn: 'Zufallsspiel', rndBtnT: 'Ein zufälliges Spiel aus den gefilterten Spielen würfeln', rndRolling: 'Es wird gewürfelt …', rndTitle: 'Der Würfel ist gefallen!', rndFrom: 'Gewürfelt aus {n} Spielen, die zu deinen Filtern passen.', rndFrom1: 'Nur ein Spiel passt zu deinen Filtern.', rndAgain: 'Nochmal würfeln', rndGo: 'Mitspieler suchen', rndClose: 'Schließen', rndEmptyT: 'Nichts zu würfeln', rndEmpty: 'Kein Spiel passt zu den aktiven Filtern. Setz ein paar Filter zurück und würfle dann noch einmal.', rndPicked: 'Gewürfelt: {n}',
     dcLogin: 'Anmelden', dcLoginT: 'Mit Discord anmelden', anonT: 'Anonym erscheinen', anonTxt: 'Andere sehen dann statt deines Discord-Namens einen zufällig ausgelosten Namen: auf der Webseite und in den Posts des Bots. Du selbst siehst weiter deinen echten Namen. Der Name bleibt immer derselbe und gehört nur dir. Wo der Bot dich in Discord direkt erwähnt (@), zeigt Discord weiter dein Konto.', anonLbl: 'Anonym erscheinen', anonAs: 'Andere sehen dich als „{n}“.', anonLink: 'Anonym erscheinen', anonLinkOn: 'Anonym: {n}', anonOpen: 'Anonym erscheinen …', nameT: 'Wie möchtest du erscheinen?', nameTxt: 'Andere sehen deinen Namen auf dieser Webseite und in den Posts des Bots: bei Runden, Partien, Abstimmungen, der Spielesuche, Kampagnen und deinen eigenen Spielen. Du selbst siehst immer deinen echten Namen.', nameShow: 'Discord-Namen zeigen', nameAnon: 'Anonym erscheinen', nameAs: 'Andere sehen „{n}“', nameLater: 'Bis du dich entscheidest, erscheinst du anonym. Ändern kannst du das jederzeit über „Anonym erscheinen“ neben deinem Namen.', nameClose: 'Später', joinT: 'Erst dem N3-Discord beitreten', joinTxt: 'Du bist noch nicht auf unserem Discord-Server. Tritt ihm über den Einladungslink bei und melde dich danach noch einmal an.', joinRetry: 'Erneut anmelden', joinBtn: 'Discord-Server beitreten', tabWanted: 'Spiel suchen', whRound: 'Hab ich: Runde anlegen', whLater: 'Hab ich', whRoundT: 'Runde mit „{n}“ anlegen', whLaterT: '„{n}“: Hab ich', whInterestT: 'Mitspielen: {n}',
     whRoundTxt: 'Die Runde wird sofort angelegt und im Discord-Kanal #mitspieler-gesucht angekündigt. {r} und alle, die auch mitspielen wollen, sind schon eingetragen (soweit Platz ist).', whLaterTxt: 'Wir sagen {r} im Discord-Kanal #spiele-gesucht Bescheid, dass du das Spiel hast. Den Termin macht ihr dann direkt miteinander aus.',
     whInterestTxt: 'Wir setzen dich auf die Liste. Legt jemand eine Runde an, bist du gleich dabei (soweit Platz ist).', whLogin: 'Antworten geht auf der Webseite nur mit Discord-Anmeldung.', whSendRound: 'Runde anlegen', whSendLater: 'Bescheid geben', whSendInterest: 'Ich will auch mitspielen',
@@ -1319,7 +1341,7 @@ const TXT = {
     tagNeutral: 'sprachneutral', tagMostly: 'fast sprachneutral', tipNeutral: 'Sprachneutral: im Spiel ist kein Text nötig', tipMostly: 'Fast sprachneutral: nur wenig Text im Spiel',
     admOwnDir: 'Besitzer-Verzeichnis (volle Namen)', admOwnDirNote: 'Eine Zeile pro Person: Kurzname = vollständiger Name. Nur für Admins sichtbar; der volle Name erscheint als Vorschlag, beim Überfahren und im Excel-Export (Leihgeber/Spender).', admOwnDirSave: 'Verzeichnis speichern', admOwnDirOk: 'Gespeichert ({n} Namen).', admLang: 'Sprache, Besitzer und Inventurdaten', admLangNote: 'Sprache unserer Ausgabe, Sprachabhängigkeit, Besitzer und seit wann das Spiel dabei ist. Jede Änderung wird sofort gespeichert. Ohne Sprache erscheint ein Spiel im Sprachfilter nur, wenn es (fast) sprachneutral ist. Die Sprachabhängigkeit kommt von BGG und lässt sich hier überschreiben.', admLangQ: 'Spiel suchen', admLangOnlyEmpty: 'Nur Spiele ohne Sprache', admLangErr: 'Speichern hat nicht geklappt.', admLangOk: 'Gespeichert: {n}',
     owner: 'Besitzer', ownerUnknown: '?', addedOn: 'Dabei seit', inv: 'Inventarnummer', zLabel: 'Zustand', zNames: ['Neu', 'Sehr gut', 'Gut', 'Beschädigt', 'Reparaturbedürftig', 'Unbrauchbar'], ldLabel: 'Sprachabhängigkeit', ldNames: ['sprachneutral (kein Text)', 'fast sprachneutral (wenig Text)', 'mittel viel Text', 'viel Text', 'ohne die Sprache unspielbar'], ldUnknown: 'unbekannt', ldBgg: 'BGG: {v}', ldShort: ['neutral', 'fast neutral', 'mittel', 'viel Text', 'unspielbar'], colGame: 'Spiel', lgSortBy: 'Nach {c} sortieren', colLd: 'Sprachabh.', colInv: 'Inv.-Nr.', infoMore: 'Details', admExport: 'Als Excel exportieren', admExportNote: 'Alle Spiele mit den Spalten der Inventurliste, dazu Besitzer, Datum, Sprache und BGG-Daten.' },
-  en: { hlDots: 'Slideshow view', shNever: "Not played at the club since Nov '26", shSub: 'These games sit on the shelf and have never been played at the club. Every month we put two of them in the spotlight – the better the BGG rating, the bigger the chance.', shAll: 'Show all {n} unplayed games', shAll1: 'Show the unplayed game', shTag: 'Spotlight for {m}', shDust: 'On the shelf since {d}', shDone: 'Played this month – one less on the shelf of shame!', shFind: 'Find players', shAllDone: 'Every game in the collection has been played at least once. The shelf of shame is empty!', shCard: 'Shelf of Shame', rndBtn: 'Random game', rndBtnT: 'Roll a random game from the filtered games', rndRolling: 'Rolling the dice …', rndTitle: 'The die is cast!', rndFrom: 'Rolled from {n} games that match your filters.', rndFrom1: 'Only one game matches your filters.', rndAgain: 'Roll again', rndGo: 'Find players', rndClose: 'Close', rndEmptyT: 'Nothing to roll', rndEmpty: 'No game matches the active filters. Reset a few filters, then roll again.', rndPicked: 'Rolled: {n}',
+  en: { evTab: 'Event', evStart: 'Starts {t}', evDrop: 'Just drop by', evDoorsK: 'Doors open {t}', evDoors: '– feel free to come early!', hlDots: 'Slideshow view', shNever: "Not played at the club since Nov '26", shSub: 'These games sit on the shelf and have never been played at the club. Every month we put two of them in the spotlight – the better the BGG rating, the bigger the chance.', shAll: 'Show all {n} unplayed games', shAll1: 'Show the unplayed game', shTag: 'Spotlight for {m}', shDust: 'On the shelf since {d}', shDone: 'Played this month – one less on the shelf of shame!', shFind: 'Find players', shAllDone: 'Every game in the collection has been played at least once. The shelf of shame is empty!', shCard: 'Shelf of Shame', rndBtn: 'Random game', rndBtnT: 'Roll a random game from the filtered games', rndRolling: 'Rolling the dice …', rndTitle: 'The die is cast!', rndFrom: 'Rolled from {n} games that match your filters.', rndFrom1: 'Only one game matches your filters.', rndAgain: 'Roll again', rndGo: 'Find players', rndClose: 'Close', rndEmptyT: 'Nothing to roll', rndEmpty: 'No game matches the active filters. Reset a few filters, then roll again.', rndPicked: 'Rolled: {n}',
     dcLogin: 'Sign in', dcLoginT: 'Sign in with Discord', anonT: 'Appear anonymously', anonTxt: 'Others then see a randomly drawn name instead of your Discord name: on the website and in the bot’s posts. You still see your real name. The name always stays the same and is yours alone. Where the bot mentions you directly in Discord (@), Discord still shows your account.', anonLbl: 'Appear anonymously', anonAs: 'Others see you as “{n}”.', anonLink: 'Appear anonymously', anonLinkOn: 'Anonymous: {n}', anonOpen: 'Appear anonymously …', nameT: 'How do you want to appear?', nameTxt: 'Others see your name on this website and in the bot’s posts: in games, plays, votes, game searches, campaigns and your own games. You always see your real name yourself.', nameShow: 'Show my Discord name', nameAnon: 'Appear anonymously', nameAs: 'Others see “{n}”', nameLater: 'Until you decide, you appear anonymously. You can change this any time via “Appear anonymously” next to your name.', nameClose: 'Later', joinT: 'Join the N3 Discord first', joinTxt: 'You are not on our Discord server yet. Join it with the invite link, then sign in again.', joinRetry: 'Sign in again', joinBtn: 'Join the Discord server', tabWanted: 'Look for a game', whRound: 'I have it: set up a game', whLater: 'I have it', whRoundT: 'Set up a game of “{n}”', whLaterT: '“{n}”: I have it', whInterestT: 'Join: {n}',
     whRoundTxt: 'The game is created right away and announced in the Discord channel #mitspieler-gesucht. {r} and everyone who wants to play too are already signed up (as far as seats allow).', whLaterTxt: 'We tell {r} in the Discord channel #spiele-gesucht that you have the game. You then arrange a date directly with each other.',
     whInterestTxt: 'We put you on the list. When someone sets up a game, you are in right away (as far as seats allow).', whLogin: 'Answering on the website requires signing in with Discord.', whSendRound: 'Set up game', whSendLater: 'Let them know', whSendInterest: 'I want to play too',
@@ -1855,9 +1877,13 @@ function recentSlides() {
 }
 const recentOk = () => recentSlides().length > 0;
 // Drei Ansichten: Highlights, Zuletzt gespielt, Shelf of Shame. Die Punkte unter dem Pause-Knopf wählen direkt.
-const HL_MODES = ['hl', 'recent', 'shame'];
+const HL_MODES = ['event', 'hl', 'recent', 'shame'];
+// Event-Banner: läuft als eigene Ansicht in der Slideshow, bis der Event-Tag vorbei ist (danach verschwindet es von selbst).
+const EVENT = { until: '2027-01-30', date: '2027-01-30', start: '15:00', doors: '12:00' };
+const eventOk = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }) <= EVENT.until;
+if (eventOk()) hlMode = 'event';
 const shameSlides = () => { const d = shameData(); return d ? d.slides : []; };
-const modeOk = (m) => m === 'hl' || (m === 'recent' ? recentOk() : m === 'shame' ? shameSlides().length > 0 : false);
+const modeOk = (m) => m === 'hl' || (m === 'event' ? eventOk() : m === 'recent' ? recentOk() : m === 'shame' ? shameSlides().length > 0 : false);
 const nextMode = () => { for (let i = 1; i <= HL_MODES.length; i++) { const m = HL_MODES[(HL_MODES.indexOf(hlMode) + i) % HL_MODES.length]; if (modeOk(m)) return m; } return 'hl'; };
 function slideItems() {
   if (hlMode === 'recent') return recentSlides().map((r) => ({ id: 'r' + r.k, g: r.g, r, cover: r.cover, nm: r.g ? name(r.g) : String(r.p.game || '?') }));
@@ -1865,7 +1891,7 @@ function slideItems() {
   return highlights.map((g) => ({ id: 'h' + g.id, g, cover: g.cover, nm: name(g) }));
 }
 const slideKey = () => (hlMode === 'recent' ? 'rslide' : hlMode === 'shame' ? 'sslide' : 'slide');
-const modeName = (m) => (m === 'recent' ? T().recTab : m === 'shame' ? 'Shelf of Shame' : 'Highlights');
+const modeName = (m) => (m === 'recent' ? T().recTab : m === 'shame' ? 'Shelf of Shame' : m === 'event' ? T().evTab : 'Highlights');
 function renderHlTabs() {
   if (!modeOk(hlMode)) hlMode = 'hl';
   // Nur die Überschrift der gerade sichtbaren Slideshow, keine Reiter.
@@ -1879,8 +1905,31 @@ function renderHlTabs() {
 let builtFor = null, lastInfoId = null, infoTimer = null;
 const STEP_DEG = 30, FOCUS_SCALE = 1.25;
 function ringOffset(i, idx, N) { let d = i - idx; if (d > N / 2) d -= N; if (d < -N / 2) d += N; return d; }
+let evBuiltFor = null;
+function renderEvent() {
+  const t = T(), el = $('evBanner');
+  const sig = S.lang + '|' + games.length;
+  if (evBuiltFor === sig) return;
+  evBuiltFor = sig;
+  // Cover-Wand aus der eigenen Sammlung, feste Mischung (gleiches Bild bei jedem Besuch).
+  let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const cov = games.filter((g) => g.cover).map((g) => g.cover).filter((c, i, a) => a.indexOf(c) === i).sort(() => rnd() - 0.5);
+  const wall = []; for (let i = 0; cov.length && i < 260; i++) wall.push('<img alt="" src="' + esc(cov[i % cov.length]) + '">');
+  const d = new Date(EVENT.date + 'T12:00:00');
+  const dt = d.toLocaleDateString(de() ? 'de-DE' : 'en-GB', { weekday: 'short', day: 'numeric', month: de() ? '2-digit' : 'short', year: 'numeric' });
+  el.innerHTML = '<div class="ev-wall" aria-hidden="true">' + wall.join('') + '</div><div class="ev-shade"></div>' +
+    '<div class="ev-in"><div class="ev-txt"><div class="ev-k">NERD NEXUS × TOO MANY GAMES</div><h3>Too Many <span>Nerds</span></h3>' +
+    '<div class="ev-line"><span>' + esc(dt) + '</span><span class="ev-sep">·</span><span>' + esc(fill(t.evStart, { t: EVENT.start })) + '</span><span class="ev-sep">·</span><span>' + esc(t.evDrop) + '</span></div></div>' +
+    '<div class="ev-logos"><img class="t" src="event/too-many-games.png" alt="Too Many Games"><div class="x" aria-hidden="true">×</div><img class="n" src="event/n3.png" alt="Nerd Nexus Nürnberg"></div></div>' +
+    '<div class="ev-foot"><b>' + esc(fill(t.evDoorsK, { t: EVENT.doors })) + '</b> ' + esc(t.evDoors) + '</div>';
+  el.setAttribute('aria-label', 'Too Many Nerds · ' + dt + ' · ' + fill(t.evStart, { t: EVENT.start }) + ' · ' + fill(t.evDoorsK, { t: EVENT.doors }));
+  el.setAttribute('role', 'img');
+}
 function renderSlider() {
   renderHlTabs();
+  const evOn = hlMode === 'event';
+  document.querySelector('.hl').classList.toggle('ev-on', evOn); $('evBanner').hidden = !evOn;
+  if (evOn) { renderEvent(); return; }
   const t = T(), items = slideItems(), N = items.length, sk = slideKey(), idx = (((S[sk] || 0) % N) + N) % N, track = $('track');
   const sig = hlMode + '|' + items.map((x) => x.id).join(',');
   let fresh = false;
@@ -1952,8 +2001,8 @@ function setHlMode(m) {
   const track = $('track');
   clearTimeout(swapTimer);
   if (reduceMotionQ()) { hlMode = m; renderSlider(); return; }
-  track.classList.add('swap'); $('hlH').classList.add('swap');
-  swapTimer = setTimeout(() => { hlMode = m; renderSlider(); requestAnimationFrame(() => { track.classList.remove('swap'); $('hlH').classList.remove('swap'); }); }, 350);
+  track.classList.add('swap'); $('hlH').classList.add('swap'); $('evBanner').classList.add('swap');
+  swapTimer = setTimeout(() => { hlMode = m; renderSlider(); requestAnimationFrame(() => { track.classList.remove('swap'); $('hlH').classList.remove('swap'); $('evBanner').classList.remove('swap'); }); }, 350);
 }
 // Cover eines Gastspiels nicht ladbar -> Anfangsbuchstabe statt kaputtem Bild.
 $('track').addEventListener('error', (e) => { const im = e.target; if (!im || im.tagName !== 'IMG' || im.dataset.ph == null) return; im.hidden = true;
