@@ -2115,6 +2115,8 @@ const HL_MODES = ['event', 'hl', 'recent', 'shame'];
 // Event-Banner: läuft als eigene Ansicht in der Slideshow, bis der Event-Tag vorbei ist (danach verschwindet es von selbst).
 const EVENT = { id: 'tmn-2027', until: '2027-01-30', date: '2027-01-30', start: '15:00', doors: '13:00' };
 const eventOk = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }) <= EVENT.until;
+// Zahl am Events-Reiter = Anzahl kommender Events (nicht Spielwünsche).
+$('cntEvents').textContent = String([EVENT].filter(() => eventOk()).length);
 // Nach dem Eventtag: Banner weg, Events-Seite wird zum Rückblick (nur lesen), Chat geschlossen.
 const evPast = () => !eventOk();
 if (eventOk()) hlMode = 'event';
@@ -4849,7 +4851,6 @@ function renderEvPage() {
   else { who.querySelector('span').textContent = t.evName; $('evNameIn').placeholder = t.evNamePh; }
   const list = epData ? epData.list : [];
   $('evListH').textContent = t.evListH + (list.length ? ' (' + list.length + ')' : '');
-  $('cntEvents').textContent = list.length && !past ? String(list.length) : '';
   const st = $('evState');
   st.hidden = !(epErr || !epData || !list.length || (epData && !epData.open));
   st.textContent = epErr || (!epData ? t.evLoading : !epData.open ? (list.length ? t.evClosed : t.evClosedEmpty) : !list.length ? t.evEmpty : '');
