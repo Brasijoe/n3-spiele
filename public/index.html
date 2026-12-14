@@ -600,6 +600,8 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .ev-note-in { width: 100%; box-sizing: border-box; min-height: 52px; resize: vertical; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--fg); font: 13px/1.35 "Karla", sans-serif; }
 .ev-note-add { border: 1px dashed var(--line-strong); background: none; color: var(--muted); border-radius: 8px; padding: 4px 10px; font: 600 12px "Karla", sans-serif; cursor: pointer; } .ev-note-add:hover { color: var(--fg); border-color: var(--fg); }
 .ev-r .ev-list .th { width: 40px; height: 40px; }
+.ev-thw { position: relative; display: inline-flex; align-self: center; }
+.ev-thw .badge { right: -7px; top: auto; bottom: -5px; border-width: 2px; font-size: 9px !important; letter-spacing: -.02em; }
 .ev-r .ev-list .nm { font-size: 14px; }
 .ev-r .ev-cnts .cb { min-width: 0; padding: 4px 8px; gap: 6px; } .ev-r .ev-cnts .cb b { font-size: 20px; } .ev-r .ev-cnts .cb small { display: none; } .ev-r .ev-cnts .cb i { font-size: 15px; }
 .ev-r .ev-tg button.ev-int { min-width: 32px; height: 32px; min-height: 32px; padding: 0 7px; }
@@ -4862,7 +4864,7 @@ function renderEvPage() {
     const parts = [grp(x.teach, '🎓'), grp(x.play, '🎲')].filter(Boolean);
     const pplMore = full ? '' : '<button type="button" class="ev-more" data-eppl="' + esc(x.key) + '" hidden>+0</button>', ppl = parts.join('<span class="ps">·</span>') + (epPplOpen.has(x.key) ? '<button type="button" class="ev-more" data-eppl="' + esc(x.key) + '">' + esc(t.evLess) + '</button>' : '');
     const myT = x.teach.some((p) => p.me), myP = x.play.some((p) => p.me);
-    return '<li class="ev-row' + (x.teach.length ? ' has-t' : '') + (x.play.length ? ' has-p' : '') + (myT || myP ? ' mine' : '') + '">' + thumbHtml({ guest: !g, gameId: x.gameId }, g, nm) +
+    return '<li class="ev-row' + (x.teach.length ? ' has-t' : '') + (x.play.length ? ' has-p' : '') + (myT || myP ? ' mine' : '') + '">' + '<span class="ev-thw">' + thumbHtml({ guest: !g, gameId: x.gameId }, g, nm) + ((g && g.r > 0) || (x.gameId && guestG(x.gameId) && guestG(x.gameId).r > 0) ? badge(g && g.r > 0 ? g : guestG(x.gameId), 24) : '') + '</span>' +
       '<div><span class="nm">' + esc(nm) + (x.year ? ' <span class="meta">(' + x.year + ')</span>' : '') + '</span>' + epCount(x) + (ppl ? '<div class="ev-prow"><div class="ev-ppl' + (full ? ' full' : '') + '">' + ppl + '</div>' + pplMore + '</div>' : '') + (canEdit && plOpen.has('epmin:' + x.key) ? '<button type="button" class="btn ' + (epDelPending === x.key ? 'btn-primary' : 'btn-quiet') + ' ep-del" data-epdel="' + esc(x.key) + '">' + esc(epDelPending === x.key ? t.delConfirm : t.epDel) + '</button>' : x.own && plOpen.has('epmin:' + x.key) && !x.teach.concat(x.play).some((p) => !p.me) ? '<button type="button" class="btn btn-quiet ep-del" data-epdel="' + esc(x.key) + '" data-epmine="game">' + esc(t.epDelGame) + '</button>' : '') + '</div>' +
       epNote(x) +
       (epData.open ? evRight(x) : '<span></span>') +

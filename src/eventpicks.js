@@ -3,7 +3,7 @@
 // mit Discord-Anmeldung zählt der angezeigte Discord-Name, sonst ein selbst eingegebener Name.
 // Spiel-Schlüssel wie bei den Wunschspielen: BGG-ID als Text, sonst „n:“ + Name in Kleinbuchstaben.
 import { keyOf } from './votes.js';
-import { checkPlayerRange } from './games.js';
+import { checkPlayerRange, guestProfiles } from './games.js';
 
 // Events mit Spielwünschen. open_until: letzter Tag, an dem eingetragen werden kann (Europe/Berlin).
 export const EVENTS = [{ id: 'tmn-2027', name: 'Too Many Nerds', date: '2027-01-30', start: '15:00', doors: '13:00', openUntil: '2027-01-30' }];
@@ -133,6 +133,8 @@ export async function eventPicksRoute(req, env, ctx, path, m, ip, h) {
     const game = str(b.game, 120), gameId = int(b.gameId);
     if (!game || (gameId != null && !(gameId > 0))) return fail(400, 'invalid');
     const key = keyOf(gameId || 0, game);
+    // Spielerzahl (und Wertung) gleich beim Eintragen von BGG holen und merken, damit sie auch bei Gastspielen in der Liste steht.
+    if (gameId > 0) { try { await guestProfiles(env, [String(gameId)], 1, true); } catch (e) { /* ohne Profil */ } }
     if (b.kind === 'add') {
       // Nur auf die Liste setzen (ohne Erklären/Spielen). Gibt es das Spiel schon, bleibt es, wie es ist, wird aber behalten.
       await env.DB.prepare('INSERT INTO event_games(event, game_key, who, created_at, game, game_id, year, keep) VALUES(?1,?2,?3,?4,?5,?6,?7,1) ON CONFLICT(event, game_key) DO UPDATE SET keep = 1, game = COALESCE(game, excluded.game), game_id = COALESCE(game_id, excluded.game_id), year = COALESCE(year, excluded.year)')
