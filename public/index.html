@@ -676,6 +676,16 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .ev-cnts .cb.me.p::after { background: var(--play); }
 .ev-sum { font-size: 13px; color: var(--muted); margin-left: 6px; font-weight: 400; }
 .ev-legend .t { color: var(--teach); font-weight: 700; } .ev-legend .p { color: var(--play); font-weight: 700; }
+/* Zähler-Blöcke ruhig: grauer Hintergrund, schwarze Zahl, Symbol in Farbe; leere Blöcke nur umrandet und blass.
+   Keine farbigen Streifen links. Am Handy zusätzlich ein dünner farbiger Rahmen (grün erklären, blau spielen). */
+.ev-cnts .cb, .ev-cnts .cb.t, .ev-cnts .cb.p { background: color-mix(in srgb, var(--fg) 6%, transparent); box-shadow: none; color: var(--muted); }
+.ev-cnts .cb b { color: var(--fg); }
+.ev-cnts .cb small { color: var(--muted); }
+.ev-cnts .cb.z { background: none; box-shadow: inset 0 0 0 1px var(--line); opacity: .55; }
+.ev-cnts .cb.z b { color: var(--muted); }
+.ev-cnts .cb.z i { opacity: .5; }
+.ev-list .ev-row.has-t, .ev-list .ev-row.has-p:not(.has-t) { box-shadow: none; }
+@media (max-width: 600px) { .ev-cnts .cb.t:not(.z) { box-shadow: inset 0 0 0 1.5px var(--teach); } .ev-cnts .cb.p:not(.z) { box-shadow: inset 0 0 0 1.5px var(--play); } }
 @media (max-width: 600px) { .ev-list .ev-row { grid-template-columns: 44px minmax(0, 1fr) auto auto; } .ev-list .ev-row > .ev-cnts { grid-column: 4; grid-row: 1; } .ev-list .ev-row > span:empty { display: none; } .ev-list .ev-row > .ev-tg { grid-column: 3; grid-row: 1; } .ev-list .ev-row > .ev-tg:has(.tc) { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end !important; } .ev-tg button.ev-int { min-width: 36px; height: 36px; min-height: 36px; padding: 0 9px; } .ev-cnts .cb { min-width: 0; gap: 6px; padding: 5px 8px 4px; } .ev-cnts .cb b { font-size: 24px; } .ev-cnts .cb small { display: none; } .ev-cnts .cb i { font-size: 18px; } .ev-list .th { width: 44px; height: 44px; } .ev-list .ev-tg { grid-column: 1 / -1; justify-content: flex-start; } .stm-res .ev-tg { grid-column: 1 / -1; justify-content: flex-start; } .stm-res li:has(.ev-tg) { grid-template-columns: 40px minmax(0, 1fr); } }
 .ev { cursor: pointer; }
 .ev .ev-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
