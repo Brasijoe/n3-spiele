@@ -578,7 +578,10 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .ev-tg { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .ev-tg button { min-height: 36px; padding: 6px 12px; border-radius: 999px; font: 600 13px "Karla", sans-serif; cursor: pointer; background: var(--surface); }
 .ev-list .ev-row > .ev-tg, .ev-list .ev-row > span:last-child { justify-self: end; }
-.ev-tg button.ev-int { border: 2px solid var(--evt); color: var(--evt); min-width: 150px; }
+.ev-tg button.ev-int { border: 2px solid var(--evt); color: var(--evt); display: inline-flex; align-items: center; justify-content: center; gap: 0; min-width: 40px; height: 40px; padding: 0 11px; min-height: 40px; }
+.ev-int .ic { font-size: 18px; line-height: 1; }
+.ev-int .lb { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width .25s ease, opacity .2s ease, margin .25s ease; }
+.ev-int:hover .lb, .ev-int:focus-visible .lb { max-width: 140px; opacity: 1; margin-left: 6px; }
 .ev-tg button.ev-int[aria-pressed="true"] { background: var(--evt); color: #fff; }
 .ev-tg button.ev-x { border: 0; background: none; color: var(--muted); min-height: 36px; padding: 0 6px; }
 .ev-tg button.tc { border: 2px solid var(--teach); color: var(--teach); }
@@ -4749,7 +4752,7 @@ function evRight(x) {
   const t = T(), mineAny = x.teach.concat(x.play).some((p) => p.me);
   if (x.own) return plOpen.has('epmin:' + x.key) ? evToggles(x.gameId, x.game, x.year, true) : '<span></span>';
   if (epPick.has(x.key)) return '<span class="ev-tg">' + evToggles(x.gameId, x.game, x.year, true).replace(/^<span class="ev-tg">|<\/span>$/g, '') + '<button type="button" class="ev-x" data-epick="' + esc(x.key) + '" title="' + esc(t.epCancelT) + '">✕</button></span>';
-  return '<span class="ev-tg"><button type="button" class="ev-int" data-epick="' + esc(x.key) + '" aria-pressed="' + mineAny + '">' + (mineAny ? '✓ ' : '') + esc(t.evInt) + '</button></span>';
+  return '<span class="ev-tg"><button type="button" class="ev-int" data-epick="' + esc(x.key) + '" aria-pressed="' + mineAny + '" title="' + esc(t.evInt) + '" aria-label="' + esc(t.evInt) + '"><span class="ic" aria-hidden="true">' + (mineAny ? '★' : '☆') + '</span><span class="lb">' + esc(t.evInt) + '</span></button></span>';
 }
 $('epList').addEventListener('click', (e) => { const b = e.target.closest('[data-epick]'); if (!b) return; e.stopPropagation(); const k = b.dataset.epick; if (epPick.has(k)) epPick.delete(k); else { epPick.clear(); epPick.add(k); } renderEvPage(); }, true);
 $('epList').addEventListener('click', async (e) => {
