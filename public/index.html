@@ -620,11 +620,11 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .test-bar a { color: #fff; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .test-bar a::after { content: " ↗"; }
 /* Event-Seite (#events) */
-:root { --evt: #c2417a; --teach: #2e8b57; --teach-soft: #e3f3e9; --play: #2c6aa0; --play-soft: #e1ecf7; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --evt: #e06a9e; --teach: #5cc08a; --teach-soft: #173a27; --play: #6aa3d8; --play-soft: #17293a; } }
-:root[data-theme="dark"] { --evt: #e06a9e; --teach: #5cc08a; --teach-soft: #173a27; --play: #6aa3d8; --play-soft: #17293a; }
-.subtabs a.e[aria-current="page"] { border-color: var(--evt); }
-.cnt.e { background: var(--evt); color: #fff; }
+:root { --evt: #c86512; --evt-tab: #c2417a; --teach: #2e8b57; --teach-soft: #e3f3e9; --play: #2c6aa0; --play-soft: #e1ecf7; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --evt: #ef9a4a; --evt-tab: #e06a9e; --teach: #5cc08a; --teach-soft: #173a27; --play: #6aa3d8; --play-soft: #17293a; } }
+:root[data-theme="dark"] { --evt: #ef9a4a; --evt-tab: #e06a9e; --teach: #5cc08a; --teach-soft: #173a27; --play: #6aa3d8; --play-soft: #17293a; }
+.subtabs a.e[aria-current="page"] { border-color: var(--evt-tab); }
+.cnt.e { background: var(--evt-tab); color: #fff; }
 .acc-e { border-top: 4px solid var(--evt); }
 .ev-who { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
 .ev-who .field { max-width: 320px; flex: 1 1 220px; }
@@ -678,6 +678,45 @@ dialog.rnd-dlg h3 { padding-right: 44px; }
 .ev-cnts .cb.me.p::after { background: var(--play); }
 .ev-sum { font-size: 13px; color: var(--muted); margin-left: 6px; font-weight: 400; }
 .ev-legend .t { color: var(--teach); font-weight: 700; } .ev-legend .p { color: var(--play); font-weight: 700; }
+/* Ruhiger Look der Events-Seite: ein Akzent (N3-Orange) + Tinte, Linien-Icons, keine Retro-Schrift */
+#subEvents { --teach: var(--evt); --play: var(--fg); }
+.ico { flex: none; display: inline-block; vertical-align: -0.2em; }
+#subEvents .stm-kick { color: var(--evt); letter-spacing: .08em; }
+#subEvents .ep-logos { background: none; box-shadow: none; padding: 0; gap: 12px; }
+#subEvents .ep-logos img { height: 56px; } #subEvents .ep-logos img + span + img { height: 48px; }
+#subEvents .ep-logos span { font: 300 20px/1 "Karla", sans-serif; color: var(--muted); }
+.ev-legend .ico { width: 15px; height: 15px; margin-right: 3px; }
+.ev-list .ev-row.has-t, .ev-list .ev-row.has-p:not(.has-t) { box-shadow: none; }
+.ev-list .ev-row { border-radius: 14px; transition: border-color .15s, box-shadow .15s; }
+.ev-list .ev-row:hover { border-color: var(--line-strong); box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.ev-list .ev-row.mine { border-color: color-mix(in srgb, var(--evt) 40%, var(--line)); box-shadow: inset 3px 0 0 var(--evt); background: color-mix(in srgb, var(--evt) 4%, var(--surface)); }
+.ev-list .th { border-radius: 10px; }
+.ep-pl { display: inline-flex; align-items: center; gap: 5px; } .ep-pl .ico { width: 15px; height: 15px; opacity: .8; }
+.ev-ppl .pi .ico { width: 14px; height: 14px; vertical-align: -0.18em; opacity: .75; }
+.ev-cnts { gap: 8px; }
+.ev-cnts .cb { min-width: 0; gap: 7px; padding: 7px 12px; border-radius: 999px; line-height: 1; background: color-mix(in srgb, var(--fg) 5%, transparent); color: var(--muted); box-shadow: none; }
+.ev-cnts .cb .ico { order: -1; width: 17px; height: 17px; }
+.ev-cnts .cb .cv { flex-direction: row; align-items: baseline; gap: 5px; }
+.ev-cnts .cb b { font: 700 16px/1 "Karla", sans-serif; letter-spacing: 0; color: var(--fg); }
+.ev-cnts .cb small { font-size: 12px; font-weight: 600; margin: 0; color: var(--muted); }
+.ev-cnts .cb.t { background: color-mix(in srgb, var(--evt) 12%, transparent); color: var(--evt); box-shadow: none; }
+.ev-cnts .cb.t b { color: var(--evt); }
+.ev-cnts .cb.p { background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--fg); box-shadow: none; }
+.ev-cnts .cb.z { opacity: 1; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+.ev-cnts .cb.z b { color: var(--muted); font-weight: 600; }
+.ev-cnts .cb.me.t, .ev-cnts .cb.me.p { outline: 1.5px solid currentColor; outline-offset: -1.5px; }
+.ev-cnts .cb.me::after { top: -6px; right: -4px; width: 16px; height: 16px; font-size: 10px; }
+.ev-cnts .cb.me.p::after { background: var(--fg); color: var(--surface); }
+.ev-tg button { display: inline-flex; align-items: center; gap: 6px; }
+.ev-tg button.tc, .ev-tg button.pl { border-width: 1.5px; }
+.ev-tg button.pl { border-color: var(--line-strong); }
+.ev-tg button.ev-int { border: 1.5px solid var(--line-strong); color: var(--muted); background: var(--surface); transition: border-color .15s, color .15s, background .15s; }
+.ev-tg button.ev-int:hover { border-color: var(--evt); color: var(--evt); }
+.ev-tg button.ev-int[aria-pressed="true"] { border-color: var(--evt); background: color-mix(in srgb, var(--evt) 12%, var(--surface)); color: var(--evt); }
+.ev-int .ic { display: grid; place-items: center; } .ev-int .ic .ico { width: 18px; height: 18px; }
+.ec-head h2 .ec-ico .ico { width: 18px; height: 18px; }
+.ec-empty b .ico { width: 28px; height: 28px; opacity: .5; }
+@media (max-width: 600px) { .ev-cnts .cb { padding: 6px 9px; gap: 5px; } .ev-cnts .cb b { font-size: 15px; } }
 @media (max-width: 600px) { .ev-list .ev-row { grid-template-columns: 44px minmax(0, 1fr) auto auto; } .ev-list .ev-row > .ev-cnts { grid-column: 4; grid-row: 1; } .ev-list .ev-row > span:empty { display: none; } .ev-list .ev-row > .ev-tg { grid-column: 3; grid-row: 1; } .ev-list .ev-row > .ev-tg:has(.tc) { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end !important; } .ev-tg button.ev-int { min-width: 36px; height: 36px; min-height: 36px; padding: 0 9px; } .ev-cnts .cb { min-width: 0; gap: 6px; padding: 5px 8px 4px; } .ev-cnts .cb b { font-size: 24px; } .ev-cnts .cb small { display: none; } .ev-cnts .cb i { font-size: 18px; } .ev-list .th { width: 44px; height: 44px; } .ev-list .ev-tg { grid-column: 1 / -1; justify-content: flex-start; } .stm-res .ev-tg { grid-column: 1 / -1; justify-content: flex-start; } .stm-res li:has(.ev-tg) { grid-template-columns: 40px minmax(0, 1fr); } }
 .ev { cursor: pointer; }
 .ev .ev-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
@@ -4727,9 +4766,19 @@ async function loadEvPicks() {
   renderEvPage();
 }
 function evMine(key) { const x = epData && epData.list.find((r) => r.key === key); return { t: !!(x && x.teach.some((p) => p.me)), p: !!(x && x.play.some((p) => p.me)) }; }
+// Klare Linien-Icons statt Emojis (Emojis wirken je nach System pixelig und bunt).
+const ICP = {
+  teach: '<path d="M22 9.5 12 4.5 2 9.5l10 5 10-5Z"/><path d="M6 11.6V16c3.3 2.3 8.7 2.3 12 0v-4.4"/><path d="M22 9.5V15"/>',
+  play: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.6" cy="8.6" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.3" fill="currentColor" stroke="none"/>',
+  users: '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.6-3.3 3.1-5.2 6.2-5.2s5.6 1.9 6.2 5.2"/><path d="M15.8 4.8a3.4 3.4 0 0 1 0 6.4"/><path d="M18 14.6c1.8.6 3 2.2 3.3 4.9"/>',
+  star: '<path d="m12 3.2 2.7 5.5 6 .9-4.4 4.3 1 6-5.3-2.8-5.4 2.8 1-6-4.3-4.3 6-.9Z"/>',
+  chat: '<path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 19.8l1.2-4.5a8 8 0 1 1 15.3-3.8Z"/>',
+  off: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5"/><path d="M12 16.3v.2"/>',
+};
+const ic = (k, fill) => '<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="' + (fill ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICP[k] + '</svg>';
 function evToggles(gameId, game, year, short) {
   const t = T(), k = evKeyOf(gameId, game), m = evMine(k), d = ' data-evg="' + esc(JSON.stringify({ gameId: gameId || null, game, year: year || null })) + '"';
-  return '<span class="ev-tg"><button type="button" class="tc" data-evk="teach" aria-pressed="' + m.t + '"' + d + '>🎓 ' + esc(short ? t.evTS : t.evTeach) + '</button><button type="button" class="pl" data-evk="play" aria-pressed="' + m.p + '"' + d + '>🎲 ' + esc(short ? t.evPS : t.evPlay) + '</button></span>';
+  return '<span class="ev-tg"><button type="button" class="tc" data-evk="teach" aria-pressed="' + m.t + '"' + d + '>' + ic('teach') + esc(short ? t.evTS : t.evTeach) + '</button><button type="button" class="pl" data-evk="play" aria-pressed="' + m.p + '"' + d + '>' + ic('play') + esc(short ? t.evPS : t.evPlay) + '</button></span>';
 }
 // Spielerzahl laut BGG: Sammlung, Mitgliederspiel oder gemerktes BGG-Profil (Gastspiele).
 function epPlayers(gameId, game) {
@@ -4755,7 +4804,7 @@ function plRange(x, edit, attr, id) {
   const t = T(), pl = epPlayers(x.gameId, x.game), lo = pl ? pl.p1 : 1, hi = pl ? pl.p2 : 99, min = x.min || (pl ? pl.p1 : null), max = x.max || (pl ? pl.p2 : null);
   if (!pl && !min && !max && !edit) return '';
   const want = min || max ? (min && max ? (min === max ? String(min) : min + '–' + max) : min ? fill(t.epMin, { n: min }) : fill(t.epMax, { n: max })) : '';
-  let h = '<span class="ep-pl" title="' + esc(pl ? fill(t.epBgg, { r: fmt(pl.p1, pl.p2) }) : '') + '">👥 ' + esc(want || (pl ? fmt(pl.p1, pl.p2) : '')) + '</span>';
+  let h = '<span class="ep-pl" title="' + esc(pl ? fill(t.epBgg, { r: fmt(pl.p1, pl.p2) }) : '') + '">' + ic('users') + esc(want || (pl ? fmt(pl.p1, pl.p2) : '')) + '</span>';
   const oid = attr + ':' + id;
   if (edit && !plOpen.has(oid)) h += '<button type="button" class="pl-ed" data-pled="' + esc(oid) + '" title="' + esc(t.epEditT) + '" aria-label="' + esc(t.epEditT) + '">✎</button>';
   if (edit && plOpen.has(oid)) {
@@ -4779,7 +4828,7 @@ function renderEvPage() {
   $('subEvents').classList.toggle('ev-past', past);
   $('evH').textContent = 'Too Many Nerds';
   $('evIntro').innerHTML = fill(esc(t.evIntro), { n: '<b>Nerd Nexus</b>', t: '<b>Too Many Games</b>' });
-  $('evLegend').innerHTML = fill(esc(t.evLegend), { t: '<span class="t">🎓 ' + esc(t.evTeach) + '</span>', p: '<span class="p">🎲 ' + esc(t.evPlay) + '</span>' });
+  $('evLegend').innerHTML = fill(esc(t.evLegend), { t: '<span class="t">' + ic('teach') + esc(t.evTeach) + '</span>', p: '<span class="p">' + ic('play') + esc(t.evPlay) + '</span>' });
   const who = $('evWho');
   if (me && me.name) who.innerHTML = '<p class="meta" style="margin:0">' + esc(fill(t.evAs, { n: me.name })) + '</p>';
   else if (!who.querySelector('#evNameIn')) who.innerHTML = '<label class="field"><span>' + esc(t.evName) + '</span><input id="evNameIn" maxlength="40" autocomplete="nickname" placeholder="' + esc(t.evNamePh) + '" value="' + esc(evName()) + '"></label>';
@@ -4797,13 +4846,13 @@ function renderEvPage() {
     const ord = (a) => a.slice().sort((p, q) => (q.me ? 1 : 0) - (p.me ? 1 : 0));
     let left = 999, hidden = 0;
     const grp = (arr, ico) => { if (!arr.length) return ''; const vis = ord(arr).slice(0, Math.max(0, left)); hidden += arr.length - vis.length; left -= vis.length; return vis.length ? '<span class="pg"><span class="pi" aria-hidden="true">' + ico + '</span>' + vis.map(nmH).join(', ') + '</span>' : ''; };
-    const parts = [grp(x.teach, '🎓'), grp(x.play, '🎲')].filter(Boolean);
+    const parts = [grp(x.teach, ic('teach')), grp(x.play, ic('play'))].filter(Boolean);
     const pplMore = full ? '' : '<button type="button" class="ev-more" data-eppl="' + esc(x.key) + '" hidden>+0</button>', ppl = parts.join('<span class="ps">·</span>') + (epPplOpen.has(x.key) ? '<button type="button" class="ev-more" data-eppl="' + esc(x.key) + '">' + esc(t.evLess) + '</button>' : '');
     const myT = x.teach.some((p) => p.me), myP = x.play.some((p) => p.me);
     return '<li class="ev-row' + (x.teach.length ? ' has-t' : '') + (x.play.length ? ' has-p' : '') + (myT || myP ? ' mine' : '') + '">' + thumbHtml({ guest: !g, gameId: x.gameId }, g, nm) +
       '<div><span class="nm">' + esc(nm) + (x.year ? ' <span class="meta">(' + x.year + ')</span>' : '') + (g ? '' : '<span class="src guest">' + esc(t.guestTag) + '</span>') + '</span>' + epCount(x) + (ppl ? '<div class="ev-prow"><div class="ev-ppl' + (full ? ' full' : '') + '">' + ppl + '</div>' + pplMore + '</div>' : '') + (canEdit && plOpen.has('epmin:' + x.key) ? '<button type="button" class="btn ' + (epDelPending === x.key ? 'btn-primary' : 'btn-quiet') + ' ep-del" data-epdel="' + esc(x.key) + '">' + esc(epDelPending === x.key ? t.delConfirm : t.epDel) + '</button>' : '') + '</div>' +
       (epData.open ? evRight(x) : '<span></span>') +
-      '<div class="ev-cnts" aria-label="' + esc(fill(t.evN, { t: x.teach.length, p: x.play.length })) + '"><span class="cb t' + (x.teach.length ? '' : ' z') + (myT ? ' me' : '') + '"' + (myT ? ' title="' + esc(t.evMineT) + '"' : '') + '><span class="cv"><b>' + x.teach.length + '</b><small>' + esc(t.evCntT) + '</small></span><i aria-hidden="true">🎓</i></span><span class="cb p' + (x.play.length ? '' : ' z') + (myP ? ' me' : '') + '"' + (myP ? ' title="' + esc(t.evMineP) + '"' : '') + '><span class="cv"><b>' + x.play.length + '</b><small>' + esc(t.evCntP) + '</small></span><i aria-hidden="true">🎲</i></span></div>' + '</li>';
+      '<div class="ev-cnts" aria-label="' + esc(fill(t.evN, { t: x.teach.length, p: x.play.length })) + '"><span class="cb t' + (x.teach.length ? '' : ' z') + (myT ? ' me' : '') + '"' + (myT ? ' title="' + esc(t.evMineT) + '"' : '') + '><span class="cv"><b>' + x.teach.length + '</b><small>' + esc(t.evCntT) + '</small></span>' + ic('teach') + '</span><span class="cb p' + (x.play.length ? '' : ' z') + (myP ? ' me' : '') + '"' + (myP ? ' title="' + esc(t.evMineP) + '"' : '') + '><span class="cv"><b>' + x.play.length + '</b><small>' + esc(t.evCntP) + '</small></span>' + ic('play') + '</span></div>' + '</li>';
   }).join('');
   epFit();
   $('evQ').placeholder = t.evAddPh;
@@ -4834,7 +4883,7 @@ function evRight(x) {
   const t = T(), mineAny = x.teach.concat(x.play).some((p) => p.me);
   if (x.own) return plOpen.has('epmin:' + x.key) ? evToggles(x.gameId, x.game, x.year, true) : '<span></span>';
   if (epPick.has(x.key)) return '<span class="ev-tg">' + evToggles(x.gameId, x.game, x.year, true).replace(/^<span class="ev-tg">|<\/span>$/g, '') + '<button type="button" class="ev-x" data-epick="' + esc(x.key) + '" title="' + esc(t.epCancelT) + '">✕</button></span>';
-  return '<span class="ev-tg"><button type="button" class="ev-int" data-epick="' + esc(x.key) + '" aria-pressed="' + mineAny + '" title="' + esc(t.evInt) + '" aria-label="' + esc(t.evInt) + '"><span class="ic" aria-hidden="true">' + (mineAny ? '★' : '☆') + '</span><span class="lb">' + esc(t.evInt) + '</span></button></span>';
+  return '<span class="ev-tg"><button type="button" class="ev-int" data-epick="' + esc(x.key) + '" aria-pressed="' + mineAny + '" title="' + esc(t.evInt) + '" aria-label="' + esc(t.evInt) + '"><span class="ic">' + ic('star', mineAny) + '</span><span class="lb">' + esc(t.evInt) + '</span></button></span>';
 }
 $('epList').addEventListener('click', (e) => { const b = e.target.closest('[data-epick]'); if (!b) return; e.stopPropagation(); const k = b.dataset.epick; if (epPick.has(k)) epPick.delete(k); else { epPick.clear(); epPick.add(k); } renderEvPage(); }, true);
 $('epList').addEventListener('click', async (e) => {
@@ -4912,12 +4961,12 @@ function renderChat() {
   // Immer sichtbar (sobald geladen); ohne Discord-Thread nur ein Hinweis, Admins sehen den Grund.
   p.hidden = !ecData;
   if (p.hidden) return;
-  $('ecH').innerHTML = '<span class="ec-ico" aria-hidden="true">💬</span>' + esc(t.ecTitle.replace(/^💬\s*/, ''));
+  $('ecH').innerHTML = '<span class="ec-ico">' + ic('chat') + '</span>' + esc(t.ecTitle.replace(/^💬\s*/, ''));
   $('ecSend').title = t.ecSend; $('ecSend').setAttribute('aria-label', t.ecSend);
   const past = evPast(), sub = $('ecSub');
   if (!ecData.on) {
     sub.hidden = true; $('ecLink').hidden = true; $('ecForm').hidden = true; $('ecHint').hidden = true; $('ecRepost').hidden = true;
-    box.innerHTML = '<p class="ec-empty"><b>🔌</b>' + esc(t.ecOff) + (canEdit && ecData.err ? '<br><small>' + esc(ecData.err) + '</small>' : '') + '</p>'; return;
+    box.innerHTML = '<p class="ec-empty"><b>' + ic('off') + '</b>' + esc(t.ecOff) + (canEdit && ecData.err ? '<br><small>' + esc(ecData.err) + '</small>' : '') + '</p>'; return;
   }
   sub.hidden = false; sub.querySelector('span').textContent = past ? t.ecSubPast : fill(t.ecSub, { n: ecData.msgs.length });
   $('ecIn').placeholder = t.ecPh;
