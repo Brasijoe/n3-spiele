@@ -36,14 +36,29 @@ export async function pickList(env, ev) {
 // Für die Ausgabe: „who“ nur als Merkmal „das bin ich“ (Discord-IDs nicht öffentlich ausgeben).
 const publicList = (list, who) => list.map(({ first, creator, ...x }) => ({ ...x, ...(creator && creator === who ? { own: 1 } : {}), teach: x.teach.map((p) => ({ name: p.name, ...(p.me === who ? { me: 1 } : {}) })), play: x.play.map((p) => ({ name: p.name, ...(p.me === who ? { me: 1 } : {}) })) }));
 
-async function whoOf(req, env, ip, h, b) {
+const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
+// Wer bin ich? Mit Discord-Sitzung die Discord-ID, sonst ein geheimer Schlüssel aus dem Browser (localStorage, Header X-Ev-Token):
+// nur dieser Browser kann seine Einträge ändern oder löschen, auch wenn jemand anders denselben Namen eingibt.
+// needName: zum Eintragen braucht es einen Namen (ohne Discord). Alte Einträge nur mit Namen („n:…“) übernimmt der Browser,
+// der diesen Namen als Erstes wieder benutzt.
+async function whoOf(req, env, ip, h, b, needName = true, ev = null) {
   if (req.headers.has('x-session')) {
     const u = await h.checkMember(req, env, ip);
     if (!u.err) return { who: 'd' + u.member.discord_id, name: u.member.name };
   }
+  const tok = str(req.headers.get('x-ev-token'), 80).toLowerCase();
+  if (!/^[a-f0-9]{32,64}$/.test(tok)) return { err: 'name_required' };
+  const who = 't:' + hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('n3-ev:' + tok))).slice(0, 32);
   const name = str(b && b.name, 40).replace(/\s+/g, ' ');
-  if (name.length < 2) return { err: 'name_required' };
-  return { who: 'n:' + name.toLowerCase(), name };
+  if (needName && name.length < 2) return { err: 'name_required' };
+  if (ev && name.length >= 2) {
+    const old = 'n:' + name.toLowerCase();
+    await env.DB.prepare('UPDATE OR IGNORE event_picks SET who = ?3 WHERE event = ?1 AND who = ?2').bind(ev, old, who).run();
+    await env.DB.prepare('UPDATE event_games SET who = ?3 WHERE event = ?1 AND who = ?2').bind(ev, old, who).run();
+    // Name geändert: alle eigenen Einträge zeigen den neuen Namen.
+    await env.DB.prepare('UPDATE event_picks SET name = ?3 WHERE event = ?1 AND who = ?2 AND name != ?3').bind(ev, who, name).run();
+  }
+  return { who, name };
 }
 
 // Routen /event-picks…; null, wenn der Pfad nicht passt. h = Hilfsfunktionen aus index.js.
@@ -60,7 +75,7 @@ export async function eventPicksRoute(req, env, ctx, path, m, ip, h) {
     if (!open) return fail(409, 'closed');
     if (!(await allow(env, 'evpick:' + ip, 120, 600))) return fail(429, 'rate_limited');
     const b = await body(req);
-    const w = await whoOf(req, env, ip, h, b); if (w.err) return fail(400, w.err);
+    const w = await whoOf(req, env, ip, h, b, true, ev.id); if (w.err) return fail(400, w.err);
     const key = str(b.key, 140), row = await env.DB.prepare('SELECT who FROM event_games WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).first();
     if (!row) return fail(404, 'not_found');
     if (row.who !== w.who) return fail(403, 'not_creator');
@@ -73,18 +88,22 @@ export async function eventPicksRoute(req, env, ctx, path, m, ip, h) {
     return json({ event: ev, open, list: publicList(await pickList(env, ev.id), w.who) });
   }
   if (m === 'GET') {
-    // Eigene Einträge markieren: mit Discord-Sitzung über die ID, sonst über den Namen (?name=).
-    let who = '';
-    if (req.headers.has('x-session')) { const u = await h.checkMember(req, env, ip); if (!u.err) who = 'd' + u.member.discord_id; }
-    const nm = str(new URL(req.url).searchParams.get('name'), 40).replace(/\s+/g, ' ');
-    if (!who && nm.length >= 2) who = 'n:' + nm.toLowerCase();
+    // Eigene Einträge markieren: mit Discord-Sitzung über die ID, sonst über den Browser-Schlüssel.
+    const w = await whoOf(req, env, ip, h, null, false), who = w.err ? '' : w.who;
     return json({ event: ev, open, list: publicList(await pickList(env, ev.id), who) });
   }
   if (m === 'DELETE') {
     // Admin: ein Spiel ganz aus der Liste nehmen (?key=) oder nur den Eintrag einer Person (&name=).
-    if (!(await h.isAdmin(req, env, ip))) return fail(403, 'forbidden');
+    // Alle anderen: nur den eigenen Eintrag (Discord-Sitzung oder Browser-Schlüssel).
     const u = new URL(req.url), key = str(u.searchParams.get('key'), 140), nm = str(u.searchParams.get('name'), 40);
     if (!key) return fail(400, 'invalid');
+    if (!(req.headers.has('x-admin-token') && (await h.isAdmin(req, env, ip)))) {
+      if (!open) return fail(409, 'closed');
+      const w = await whoOf(req, env, ip, h, null, false); if (w.err) return fail(403, 'forbidden');
+      await env.DB.prepare('DELETE FROM event_picks WHERE event = ?1 AND game_key = ?2 AND who = ?3').bind(ev.id, key, w.who).run();
+      if (!(await env.DB.prepare('SELECT 1 FROM event_picks WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).first())) await env.DB.prepare('DELETE FROM event_games WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).run();
+      return json({ event: ev, open, list: publicList(await pickList(env, ev.id), w.who) });
+    }
     if (nm) await env.DB.prepare('DELETE FROM event_picks WHERE event = ?1 AND game_key = ?2 AND name = ?3').bind(ev.id, key, nm).run();
     else await env.DB.prepare('DELETE FROM event_picks WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).run();
     if (!(await env.DB.prepare('SELECT 1 FROM event_picks WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).first())) await env.DB.prepare('DELETE FROM event_games WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).run();
@@ -95,7 +114,8 @@ export async function eventPicksRoute(req, env, ctx, path, m, ip, h) {
     if (!(await allow(env, 'evpick:' + ip, 120, 600))) return fail(429, 'rate_limited');
     if (!(await allow(env, 'evpick-all', 2000, 86400))) return fail(429, 'rate_limited');
     const b = await body(req);
-    const w = await whoOf(req, env, ip, h, b); if (w.err) return fail(400, w.err);
+    const w = await whoOf(req, env, ip, h, b, true, ev.id); if (w.err) return fail(400, w.err);
+    if (b.kind === 'name') return json({ event: ev, open, list: publicList(await pickList(env, ev.id), w.who) }); // nur Namen übernehmen
     const game = str(b.game, 120), gameId = int(b.gameId);
     if (!game || (gameId != null && !(gameId > 0))) return fail(400, 'invalid');
     const kind = b.kind === 'teach' ? 'teach' : b.kind === 'play' ? 'play' : '';
