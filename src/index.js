@@ -125,7 +125,7 @@ async function route(req, env, ctx, url) {
   if (path.startsWith('/member-games')) { await ensureCols(env); return memberGamesRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin, checkEvent }); }
   if (path.startsWith('/campaigns')) return campaignRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin });
   if (path.startsWith('/votes')) return votesRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, onVote: () => syncVotePoll(env), postLink: () => votePostLink(env) });
-  if (path.startsWith('/event-picks')) return eventPicksRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember });
+  if (path.startsWith('/event-picks')) return eventPicksRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin });
   if (path.startsWith('/wanted')) { await ensureCols(env); return wantedRoute(req, env, ctx, path, m, ip, { json, fail, body, allow, checkMember, isAdmin }); }
   if (path === '/my' && m === 'GET') {
     // Eigene Partien und Runden (für die Bearbeiten-Knöpfe); ohne Anmeldung leer.

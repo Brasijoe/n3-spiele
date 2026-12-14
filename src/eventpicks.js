@@ -80,6 +80,16 @@ export async function eventPicksRoute(req, env, ctx, path, m, ip, h) {
     if (!who && nm.length >= 2) who = 'n:' + nm.toLowerCase();
     return json({ event: ev, open, list: publicList(await pickList(env, ev.id), who) });
   }
+  if (m === 'DELETE') {
+    // Admin: ein Spiel ganz aus der Liste nehmen (?key=) oder nur den Eintrag einer Person (&name=).
+    if (!(await h.isAdmin(req, env, ip))) return fail(403, 'forbidden');
+    const u = new URL(req.url), key = str(u.searchParams.get('key'), 140), nm = str(u.searchParams.get('name'), 40);
+    if (!key) return fail(400, 'invalid');
+    if (nm) await env.DB.prepare('DELETE FROM event_picks WHERE event = ?1 AND game_key = ?2 AND name = ?3').bind(ev.id, key, nm).run();
+    else await env.DB.prepare('DELETE FROM event_picks WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).run();
+    if (!(await env.DB.prepare('SELECT 1 FROM event_picks WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).first())) await env.DB.prepare('DELETE FROM event_games WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).run();
+    return json({ event: ev, open, list: publicList(await pickList(env, ev.id), '') });
+  }
   if (m === 'POST') {
     if (!open) return fail(409, 'closed');
     if (!(await allow(env, 'evpick:' + ip, 120, 600))) return fail(429, 'rate_limited');
