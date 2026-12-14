@@ -208,6 +208,9 @@ export async function renameEverywhere(env, id, from, to, today) {
     stmts.push(DB.prepare('UPDATE plays SET logged_by = ?1, names = ?2, winner = ?3, note = ?4 WHERE id = ?5')
       .bind(p.by_discord === did ? to : p.logged_by, swapName(p.names, from, to), swapName(p.winner, from, to), swapName(p.note, from, to), p.id));
   }
+  // Event-Spielwünsche (eventpicks.js).
+  if (await DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'event_picks'").first())
+    stmts.push(DB.prepare('UPDATE event_picks SET name = ?1 WHERE who = ?2').bind(to, 'd' + did));
   // Spielesuche „Hat jemand …?“.
   const wantedOk = await DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'wanted'").first();
   if (wantedOk) {
