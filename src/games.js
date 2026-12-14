@@ -273,3 +273,16 @@ export async function bggMaxPlayers(env, gameId) {
   if (!(gameId > 0)) return null;
   try { const pr = await env.DB.prepare('SELECT data FROM game_profiles WHERE id = ?1').bind(gameId).first(); const d = pr ? JSON.parse(pr.data) : {}; return d.p2 > 0 ? d.p2 : null; } catch { return null; }
 }
+
+// Spielerzahl-Spanne prüfen: BGG-Min <= Min <= Max <= BGG-Max. BGG-Werte aus dem gespeicherten Profil, sonst vom Client
+// gemeldet (Sammlungsspiele kennt nur die Seite); leer = BGG-Angabe. Antwort { min, max } oder { err: { error:'bad_range', lo, hi } }.
+export async function checkPlayerRange(env, gameId, b) {
+  const num = (v) => (v === null || v === undefined || v === '' ? null : Number.isFinite(Number(v)) ? Math.round(Number(v)) : NaN);
+  let lo = 1, hi = 99;
+  if (gameId > 0) { try { const pr = await env.DB.prepare('SELECT data FROM game_profiles WHERE id = ?1').bind(gameId).first(); const d = pr ? JSON.parse(pr.data) : {}; if (d.p1 > 0) lo = d.p1; if (d.p2 > 0) hi = d.p2; } catch { /* ohne Profil */ } }
+  const cl = num(b.bmin), ch = num(b.bmax ?? b.max_bgg);
+  if (cl > lo) lo = cl; if (ch > 0 && ch < hi) hi = ch;
+  const min = num(b.min), max = num(b.maxp);
+  const bad = Number.isNaN(min) || Number.isNaN(max) || (min != null && (min < lo || min > hi)) || (max != null && (max < lo || max > hi)) || (min != null && max != null && min > max);
+  return bad ? { err: { error: 'bad_range', lo, hi } } : { min, max };
+}

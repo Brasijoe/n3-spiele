@@ -3,6 +3,7 @@
 // mit Discord-Anmeldung zählt der angezeigte Discord-Name, sonst ein selbst eingegebener Name.
 // Spiel-Schlüssel wie bei den Wunschspielen: BGG-ID als Text, sonst „n:“ + Name in Kleinbuchstaben.
 import { keyOf } from './votes.js';
+import { checkPlayerRange } from './games.js';
 
 // Events mit Spielwünschen. open_until: letzter Tag, an dem eingetragen werden kann (Europe/Berlin).
 export const EVENTS = [{ id: 'tmn-2027', name: 'Too Many Nerds', date: '2027-01-30', start: '15:00', doors: '13:00', openUntil: '2027-01-30' }];
@@ -16,6 +17,8 @@ export async function ensureEventPicks(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS event_picks (event TEXT NOT NULL, game_key TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, teach INTEGER NOT NULL DEFAULT 0, play INTEGER NOT NULL DEFAULT 0, game TEXT NOT NULL, game_id INTEGER, year INTEGER, created_at TEXT NOT NULL, PRIMARY KEY (event, game_key, who))').run();
   // Je Spiel: wer es eingetragen hat (darf die Mindestzahl ändern) und die geänderte Mindestzahl (sonst gilt die BGG-Angabe).
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS event_games (event TEXT NOT NULL, game_key TEXT NOT NULL, who TEXT NOT NULL, min_players INTEGER, created_at TEXT NOT NULL, PRIMARY KEY (event, game_key))').run();
+  const { results: cols } = await env.DB.prepare('PRAGMA table_info(event_games)').all();
+  if (!cols.some((c) => c.name === 'max_players')) await env.DB.prepare('ALTER TABLE event_games ADD COLUMN max_players INTEGER').run();
   tableOk = true;
 }
 
@@ -23,10 +26,10 @@ export async function ensureEventPicks(env) {
 export async function pickList(env, ev) {
   const { results } = await env.DB.prepare('SELECT * FROM event_picks WHERE event = ?1 ORDER BY created_at').bind(ev).all();
   const by = new Map(), meta = new Map();
-  for (const r of (await env.DB.prepare('SELECT game_key, who, min_players FROM event_games WHERE event = ?1').bind(ev).all()).results) meta.set(r.game_key, r);
+  for (const r of (await env.DB.prepare('SELECT game_key, who, min_players, max_players FROM event_games WHERE event = ?1').bind(ev).all()).results) meta.set(r.game_key, r);
   for (const r of results) {
     let x = by.get(r.game_key);
-    if (!x) by.set(r.game_key, (x = { key: r.game_key, gameId: r.game_id, game: r.game, year: r.year, teach: [], play: [], first: r.created_at, min: (meta.get(r.game_key) || {}).min_players || null, creator: (meta.get(r.game_key) || {}).who || '' }));
+    if (!x) by.set(r.game_key, (x = { key: r.game_key, gameId: r.game_id, game: r.game, year: r.year, teach: [], play: [], first: r.created_at, min: (meta.get(r.game_key) || {}).min_players || null, max: (meta.get(r.game_key) || {}).max_players || null, creator: (meta.get(r.game_key) || {}).who || '' }));
     const p = { name: r.name, me: r.who };
     if (r.teach) x.teach.push(p);
     if (r.play) x.play.push(p);
@@ -70,21 +73,18 @@ export async function eventPicksRoute(req, env, ctx, path, m, ip, h) {
   await ensureEventPicks(env);
   const open = today() <= ev.openUntil;
   if (mm[2]) {
-    // Mindestzahl ändern: nur wer das Spiel eingetragen hat; 1 bis BGG-Maximum (leer = BGG-Angabe).
+    // Spielerzahl ändern: nur wer das Spiel eingetragen hat; BGG-Min <= Min <= Max <= BGG-Max (leer = BGG-Angabe).
     if (m !== 'PUT') return fail(405, 'method_not_allowed');
     if (!open) return fail(409, 'closed');
     if (!(await allow(env, 'evpick:' + ip, 120, 600))) return fail(429, 'rate_limited');
     const b = await body(req);
-    const w = await whoOf(req, env, ip, h, b, true, ev.id); if (w.err) return fail(400, w.err);
+    const adm = req.headers.has('x-admin-token') && (await h.isAdmin(req, env, ip));
+    const w = adm ? { who: '' } : await whoOf(req, env, ip, h, b, true, ev.id); if (w.err) return fail(400, w.err);
     const key = str(b.key, 140), row = await env.DB.prepare('SELECT who FROM event_games WHERE event = ?1 AND game_key = ?2').bind(ev.id, key).first();
     if (!row) return fail(404, 'not_found');
-    if (row.who !== w.who) return fail(403, 'not_creator');
-    const min = b.min === null || b.min === '' ? null : int(b.min);
-    let max = 99;
-    if (/^\d+$/.test(key)) { const pr = await env.DB.prepare('SELECT data FROM game_profiles WHERE id = ?1').bind(Number(key)).first().catch(() => null); try { const d = pr ? JSON.parse(pr.data) : {}; if (d.p2 > 0) max = d.p2; } catch { /* egal */ } }
-    const cmax = int(b.max); if (cmax > 0 && cmax < max) max = cmax;
-    if (min != null && !(min >= 1 && min <= max)) return json({ error: 'bad_min', max }, 400);
-    await env.DB.prepare('UPDATE event_games SET min_players = ?3 WHERE event = ?1 AND game_key = ?2').bind(ev.id, key, min).run();
+    if (row.who !== w.who && !adm) return fail(403, 'not_creator');
+    const rc = await checkPlayerRange(env, /^\d+$/.test(key) ? Number(key) : null, b); if (rc.err) return json(rc.err, 400);
+    await env.DB.prepare('UPDATE event_games SET min_players = ?3, max_players = ?4 WHERE event = ?1 AND game_key = ?2').bind(ev.id, key, rc.min, rc.max).run();
     return json({ event: ev, open, list: publicList(await pickList(env, ev.id), w.who) });
   }
   if (m === 'GET') {

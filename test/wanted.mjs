@@ -68,8 +68,10 @@ let list = await (await fetch(W + '/wanted')).json(); assert.equal(list.length, 
 assert.deepEqual((await (await call('GET', '/my', eva)).json()).wanted, [w1.id]);
 // Mindestzahl: nur die suchende Person, nie über dem (gemeldeten) BGG-Maximum.
 r = await call('PUT', `/wanted/${w1.id}/min`, fritz, { min: 3 }); assert.equal((await r.json()).error, 'not_creator');
-r = await call('PUT', `/wanted/${w1.id}/min`, eva, { min: 6, max: 5 }); assert.equal(r.status, 400); assert.equal((await r.json()).max, 5);
-r = await call('PUT', `/wanted/${w1.id}/min`, eva, { min: 3, max: 5 }); assert.equal((await r.json()).min, 3);
+r = await call('PUT', `/wanted/${w1.id}/min`, eva, { min: 6, bmin: 2, bmax: 5 }); assert.equal(r.status, 400); assert.equal((await r.json()).hi, 5);
+r = await call('PUT', `/wanted/${w1.id}/min`, eva, { min: 1, bmin: 2, bmax: 5 }); assert.equal(r.status, 400);
+r = await call('PUT', `/wanted/${w1.id}/min`, eva, { min: 4, maxp: 3, bmin: 2, bmax: 5 }); assert.equal(r.status, 400);
+r = await call('PUT', `/wanted/${w1.id}/min`, eva, { min: 3, maxp: 5, bmin: 2, bmax: 5 }); const wm = await r.json(); assert.equal(wm.min, 3); assert.equal(wm.max, 5);
 assert.equal((await (await fetch(W + '/wanted')).json())[0].min, 3);
 console.log('post wanted ok');
 

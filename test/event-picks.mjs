@@ -26,6 +26,14 @@ r = await call('DELETE', null, TC, '?key=230802'); az = r.d.list[0]; assert.equa
 // Namen ändern: alle eigenen Einträge zeigen den neuen Namen.
 r = await post({ kind: 'name', name: 'Anna K.' }, TA); az = r.d.list[0];
 assert.equal(az.teach[0].name, 'Anna K.'); assert.ok(az.play.find((p) => p.name === 'Anna K.' && p.me));
+// Spielerzahl: nur Ersteller (Anna, TA) oder Admin; BGG-Min <= Min <= Max <= BGG-Max.
+const put = (b, tok, extra) => call('PUT', b, tok, '', extra).then((x) => x);
+const PW = W + '/min', callMin = async (b, tok, extra = {}) => { const r = await fetch(PW, { method: 'PUT', headers: { 'content-type': 'application/json', ...(tok ? { 'x-ev-token': tok } : {}), ...extra }, body: JSON.stringify(b) }); return { s: r.status, d: await r.json() }; };
+assert.equal((await callMin({ key: '230802', min: 3, name: 'Bob' }, TB)).d.error, 'not_creator');
+assert.equal((await callMin({ key: '230802', min: 1, maxp: 4, bmin: 2, bmax: 4, name: 'Anna K.' }, TA)).d.error, 'bad_range');
+assert.equal((await callMin({ key: '230802', min: 3, maxp: 5, bmin: 2, bmax: 4, name: 'Anna K.' }, TA)).d.error, 'bad_range');
+let mr = await callMin({ key: '230802', min: 3, maxp: 4, bmin: 2, bmax: 4, name: 'Anna K.' }, TA); assert.equal(mr.d.list[0].min, 3); assert.equal(mr.d.list[0].max, 4);
+mr = await callMin({ key: '230802', min: 2, maxp: 3, bmin: 2, bmax: 4 }, null, { 'x-admin-token': 'test-admin-pw' }); assert.equal(mr.d.list[0].max, 3);
 assert.equal((await fetch('http://localhost:8799/api/event-picks/nope')).status, 404);
 console.log('event picks ok');
 
