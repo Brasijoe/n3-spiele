@@ -6,7 +6,7 @@
 // Namen auf der Seite: wer auf der Seite angemeldet war, mit dem öffentlichen Namen (Pseudonym bei „Anonym“),
 // alle anderen Discord-Leute als „Discord-Nutzer“ (Seite ist öffentlich, Discord-Namen nicht ungefragt zeigen).
 import { EVENTS, whoOf } from './eventpicks.js';
-import { discord, discordOn, channelIds, ensureCols } from './discord.js';
+import { discord, discordOn, channelIds, ensureCols, say } from './discord.js';
 import { PUB_SQL } from './anon.js';
 
 const CACHE_MS = 8000, MAX_LEN = 500;
@@ -25,7 +25,23 @@ async function ensure(env) {
   tableOk = true;
 }
 
-const starter = (ev) => `💬 **Event-Chat: ${ev.name}** (${ev.date.split('-').reverse().join('.')}, Einlass ab ${ev.doors} Uhr)\nFragen, Absprachen, wer bringt was mit: alles im Thread. Nachrichten von der Webseite erscheinen dort mit „(Web)“.`;
+const starter = (ev) => `📅 **Neues Event: ${ev.name}** (${ev.date.split('-').reverse().join('.')}, Einlass ab ${ev.doors} Uhr)\nFragen, Absprachen, wer bringt was mit: alles im Event-Chat. Klick auf „Chat beitreten“, dann steht der Chat bei dir links in der Seitenleiste. Nachrichten von der Webseite erscheinen dort mit „(Web)“.`;
+// Knopf unter der Ankündigung: nimmt die Person in den Thread auf (Threads stehen nur bei Mitgliedern in der Seitenleiste).
+const joinRow = (ev) => [{ type: 1, components: [{ type: 2, style: 1, label: 'Chat beitreten', emoji: { name: '💬' }, custom_id: 'evjoin:' + ev.id }] }];
+
+// Discord-Knopf „Chat beitreten“: Person zum Thread hinzufügen, Antwort nur für sie sichtbar.
+export async function eventJoinButton(env, evId, uid) {
+  const ev = EVENTS.find((e) => e.id === evId); if (!ev) return say('Dieses Event gibt es nicht mehr.');
+  await ensure(env);
+  const row = await env.DB.prepare('SELECT thread FROM event_chat WHERE event = ?1').bind(ev.id).first();
+  const thread = row && row.thread && row.thread !== 'pending' ? row.thread : today(env) > ev.date ? null : await threadOf(env, ev);
+  if (!thread) return say('Der Event-Chat ist gerade nicht erreichbar. Bitte später nochmal.');
+  if (today(env) > ev.date) return say(`Das Event ist vorbei. Nachlesen geht hier: <#${thread}>`);
+  await discord(env, 'PATCH', `/channels/${thread}`, { archived: false }).catch(() => {});
+  try { await discord(env, 'PUT', `/channels/${thread}/thread-members/${uid}`); }
+  catch (e) { console.log('event chat join failed', e && e.message); return say(`Beitreten hat nicht geklappt. Der Chat ist hier: <#${thread}>`); }
+  return say(`✅ Du bist im Event-Chat: <#${thread}>`);
+}
 
 // Admin: Hinweis auf den Chat unten im Kanal neu posten (der Thread selbst bleibt). Der vorige Neu-Post wird gelöscht.
 // Gibt es den Thread in Discord noch? Wenn er gelöscht wurde, Eintrag entfernen, damit ein neuer angelegt wird.
@@ -45,7 +61,7 @@ async function repost(env, ev, thread) {
   if (row && row.repost) await discord(env, 'DELETE', `/channels/${ch}/messages/${row.repost}`).catch(() => {});
   // Archivierten Thread wieder öffnen, damit er in der Seitenleiste auftaucht.
   await discord(env, 'PATCH', `/channels/${thread}`, { archived: false }).catch(() => {});
-  const msg = await discord(env, 'POST', `/channels/${ch}/messages`, { content: `${starter(ev)}\n👉 Zum Chat: <#${thread}>`, allowed_mentions: { parse: [] } });
+  const msg = await discord(env, 'POST', `/channels/${ch}/messages`, { content: `${starter(ev)}\n👉 Zum Chat: <#${thread}>`, components: joinRow(ev), allowed_mentions: { parse: [] } });
   await env.DB.prepare('UPDATE event_chat SET repost = ?2 WHERE event = ?1').bind(ev.id, msg.id).run();
 }
 
@@ -75,7 +91,7 @@ async function threadOf(env, ev) {
   if (!ins.meta.changes) return null;
   try {
     const ch = channelIds(env)[0];
-    const msg = await discord(env, 'POST', `/channels/${ch}/messages`, { content: starter(ev), allowed_mentions: { parse: [] } });
+    const msg = await discord(env, 'POST', `/channels/${ch}/messages`, { content: starter(ev), components: joinRow(ev), allowed_mentions: { parse: [] } });
     const th = await discord(env, 'POST', `/channels/${ch}/messages/${msg.id}/threads`, { name: `${ev.name} · Event-Chat`.slice(0, 100), auto_archive_duration: 10080 });
     await env.DB.prepare('UPDATE event_chat SET thread = ?2 WHERE event = ?1').bind(ev.id, th.id).run();
     return th.id;

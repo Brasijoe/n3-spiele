@@ -7,6 +7,7 @@ import { wantedButton, wantedSubmit } from './wanted.js';
 import { campaignButton, campaignSubmit, openCampaignCount } from './campaigns.js';
 import { votePollButton, voteAddButton, voteAddSubmit, syncVotePoll } from './votepost.js';
 import { defaultAnon, setAnon, anonDefault } from './anon.js';
+import { eventJoinButton } from './eventchat.js';
 import { promoteWaitlist, addWait, removeWait, waitOf, waitPos } from './waitlist.js';
 import { getBooking, isMember, canJoin, isStammtisch, nextStammtische, ruleText, introOk, INTRO_HELP, guestsPaused, pauseText } from './booking.js';
 
@@ -449,6 +450,7 @@ export async function handleInteraction(req, env, ctx) {
     const uid = ((i.member && i.member.user) || i.user || {}).id;
     const cid0 = String((i.data && i.data.custom_id) || '');
     if (uid && i.type === 3 && cid0.startsWith('nmc:')) return await nameChoiceButton(i, env, ctx, String(uid), cid0 === 'nmc:anon');
+    if (uid && i.type === 3 && cid0.startsWith('evjoin:')) return await eventJoinButton(env, cid0.slice(7), String(uid));
     if (uid) {
       const sel = () => env.DB.prepare('SELECT anon, alias, name_set, name_asked FROM members WHERE discord_id = ?1').bind(String(uid)).first();
       let a = await sel();
