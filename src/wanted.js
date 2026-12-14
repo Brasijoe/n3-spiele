@@ -4,7 +4,7 @@
 import { discord, openPartyThread, channelIds, wantedChannel, discordOn, fmtDate, wdName, who, say, reply, berlinToday, parseDate, nextStammtischDate, headline, view } from './discord.js';
 import { getBooking, isMember, isStammtisch, canJoin, introOk, INTRO_HELP, nextStammtische, ruleText, guestsPaused, pauseText } from './booking.js';
 import { listMemberGames } from './membergames.js';
-import { inClub, bggMaxPlayers } from './games.js';
+import { inClub, checkPlayerRange } from './games.js';
 const DAY_MAX_MEMBER = 10;
 const RES_HOURS = 24; // reservierte Plätze für „Will auch mitspielen“ in Runden aus einer Suche // Suchen pro Person in 24 Stunden (nur Mitglieder dürfen suchen)
 
@@ -25,12 +25,13 @@ export async function ensureWanted(env) {
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS wanted_status ON wanted(status, expires_at)').run();
   const { results: cols } = await env.DB.prepare('PRAGMA table_info(wanted)').all();
   if (!cols.some((c) => c.name === 'min_players')) await env.DB.prepare('ALTER TABLE wanted ADD COLUMN min_players INTEGER').run();
+  if (!cols.some((c) => c.name === 'max_players')) await env.DB.prepare('ALTER TABLE wanted ADD COLUMN max_players INTEGER').run();
   tableOk = true;
 }
 
 const interestOf = (r) => { try { const a = JSON.parse(r.interested || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 const msgUrl = (env, r) => (env.DISCORD_GUILD_ID && r.discord_channel && r.discord_msg ? `https://discord.com/channels/${env.DISCORD_GUILD_ID}/${r.discord_channel}/${r.discord_msg}` : '');
-const wantedOut = (env, r) => ({ id: r.id, game: r.game, gameId: r.game_id, year: r.year, note: r.note, by: r.req_name, interested: interestOf(r).map((x) => x.name), createdAt: r.created_at, expiresAt: r.expires_at, url: msgUrl(env, r), min: r.min_players || null });
+const wantedOut = (env, r) => ({ id: r.id, game: r.game, gameId: r.game_id, year: r.year, note: r.note, by: r.req_name, interested: interestOf(r).map((x) => x.name), createdAt: r.created_at, expiresAt: r.expires_at, url: msgUrl(env, r), min: r.min_players || null, max: r.max_players || null });
 
 // Spiel schon da? Club-Sammlung (BGG-ID) oder Mitgliederspiele (BGG-ID oder gleicher Name).
 async function available(env, gameId, game) {
@@ -40,12 +41,7 @@ async function available(env, gameId, game) {
   return mg ? 'in_members' : null;
 }
 // Mindestzahl prüfen: leer = keine, sonst 2 bis Maximum (BGG-Profil bzw. vom Client gemeldetes BGG-Maximum, das kleinere).
-async function checkMin(env, b, gameId) {
-  if (b.min == null || b.min === '') return { min: null };
-  const min = int(b.min); let max = (await bggMaxPlayers(env, gameId)) || 99;
-  const cmax = int(b.max); if (cmax > 0 && cmax < max) max = cmax;
-  return min >= 1 && min <= max ? { min } : { err: { error: 'bad_min', max } };
-}
+const checkMin = (env, b, gameId) => checkPlayerRange(env, gameId, b);
 const sameGame = (env, gameId, game) => (gameId
   ? env.DB.prepare("SELECT * FROM wanted WHERE status = 'open' AND game_id = ?1").bind(gameId).first()
   : env.DB.prepare("SELECT * FROM wanted WHERE status = 'open' AND game_id IS NULL AND lower(game) = lower(?1)").bind(game).first());
@@ -79,9 +75,9 @@ export async function wantedRoute(req, env, ctx, path, m, ip, h) {
     const used = (await env.DB.prepare('SELECT COUNT(*) AS n FROM wanted WHERE req_discord = ?1 AND created_at > ?2').bind(u.member.discord_id, new Date(Date.now() - 864e5).toISOString()).first()).n;
     if (used >= max) return json({ error: 'day_limit', used, max }, 429);
     if (!(await allow(env, 'want-all', 50, 86400))) return fail(429, 'rate_limited');
-    const row = { id: newId(), req_discord: u.member.discord_id, req_name: u.member.name, req_member: isMember(rule, u.member.roles) ? 1 : 0, game, game_id: gameId, year: int(b.year), note: str(b.note, 300), min_players: mc.min, interested: '[]', created_at: new Date().toISOString(), expires_at: addMonths(today, WANT_MONTHS) };
-    await env.DB.prepare('INSERT INTO wanted(id, req_discord, req_name, req_member, game, game_id, year, note, interested, created_at, expires_at, min_players) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)')
-      .bind(row.id, row.req_discord, row.req_name, row.req_member, row.game, row.game_id, row.year, row.note, row.interested, row.created_at, row.expires_at, row.min_players).run();
+    const row = { id: newId(), req_discord: u.member.discord_id, req_name: u.member.name, req_member: isMember(rule, u.member.roles) ? 1 : 0, game, game_id: gameId, year: int(b.year), note: str(b.note, 300), min_players: mc.min, max_players: mc.max, interested: '[]', created_at: new Date().toISOString(), expires_at: addMonths(today, WANT_MONTHS) };
+    await env.DB.prepare('INSERT INTO wanted(id, req_discord, req_name, req_member, game, game_id, year, note, interested, created_at, expires_at, min_players, max_players) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)')
+      .bind(row.id, row.req_discord, row.req_name, row.req_member, row.game, row.game_id, row.year, row.note, row.interested, row.created_at, row.expires_at, row.min_players, row.max_players).run();
     const ch = wantedChannel(env);
     try {
       const msg = await discord(env, 'POST', `/channels/${ch}/messages`, wantedMessage(row, env));
@@ -101,8 +97,8 @@ export async function wantedRoute(req, env, ctx, path, m, ip, h) {
     if (!r) return fail(404, 'not_found');
     if (r.req_discord !== u.member.discord_id && !(req.headers.has('x-admin-token') && (await isAdmin(req, env, ip)))) return fail(403, 'not_creator');
     const mc = await checkMin(env, await body(req), r.game_id); if (mc.err) return json(mc.err, 400);
-    await env.DB.prepare('UPDATE wanted SET min_players = ?1 WHERE id = ?2').bind(mc.min, r.id).run();
-    return json(wantedOut(env, { ...r, min_players: mc.min }));
+    await env.DB.prepare('UPDATE wanted SET min_players = ?1, max_players = ?2 WHERE id = ?3').bind(mc.min, mc.max, r.id).run();
+    return json(wantedOut(env, { ...r, min_players: mc.min, max_players: mc.max }));
   }
   if ((g = path.match(/^\/wanted\/([\w-]+)\/interest$/)) && m === 'POST') {
     const u = await login(); if (u.res) return u.res;
@@ -161,7 +157,7 @@ function gameEmbed(r, env, extra = {}) {
 export function wantedMessage(r, env) {
   const ints = interestOf(r), fields = [];
   if (r.note) fields.push({ name: '💬 Nachricht', value: r.note.slice(0, 300) });
-  if (r.min_players) fields.push({ name: '👥 Mindestens', value: `${r.min_players} Spieler`, inline: true });
+  if (r.min_players || r.max_players) fields.push({ name: '👥 Spieler', value: r.min_players && r.max_players ? `${r.min_players}–${r.max_players}` : r.min_players ? `mindestens ${r.min_players}` : `höchstens ${r.max_players}`, inline: true });
   if (ints.length) fields.push({ name: `🙋 Wollen auch mitspielen (${ints.length})`, value: ints.map((x) => x.name).join(', ').slice(0, 1000) });
   return {
     content: `**${r.req_name}** (<@${r.req_discord}>) sucht **${r.game}**. Das Spiel ist weder in der Club-Sammlung noch bei den Mitgliederspielen. Hat jemand von euch es und mag es mitbringen und mitspielen?`,
