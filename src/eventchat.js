@@ -11,7 +11,7 @@ import { PUB_SQL } from './anon.js';
 
 const CACHE_MS = 8000, MAX_LEN = 500;
 const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
-let tableOk = false;
+let tableOk = false, lastErr = '';
 async function ensure(env) {
   if (tableOk) return;
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS event_chat (event TEXT PRIMARY KEY, thread TEXT, cache TEXT, cache_at INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)').run();
@@ -35,7 +35,7 @@ async function threadOf(env, ev) {
     await env.DB.prepare('UPDATE event_chat SET thread = ?2 WHERE event = ?1').bind(ev.id, th.id).run();
     return th.id;
   } catch (e) {
-    console.log('event chat thread failed', e && e.message);
+    console.log('event chat thread failed', e && e.message); lastErr = String((e && e.message) || e).slice(0, 200);
     await env.DB.prepare('DELETE FROM event_chat WHERE event = ?1').bind(ev.id).run();
     return null;
   }
@@ -99,6 +99,7 @@ const out = (env, d, who, adm) => ({
   link: d.thread && env.DISCORD_GUILD_ID ? `https://discord.com/channels/${env.DISCORD_GUILD_ID}/${d.thread}` : '',
   msgs: d.msgs.map(({ who: w, ...m }) => ({ ...m, ...(w && (w === who || adm) ? { own: 1 } : {}) })),
   ...(adm && d.noContent ? { noContent: 1 } : {}),
+  ...(adm && !d.thread ? { err: discordOn(env) ? lastErr || 'pending' : 'discord_off' } : {}),
 });
 
 // Routen /event-chat/:event; null, wenn der Pfad nicht passt.
